@@ -5,4 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: g++ -std=c++11 -Wall -Wextra -Werror tests/wol_test.cpp -o /tmp/wol_test && /tmp/wol_test
+      - run: |
+          g++ -std=c++11 -Wall -Wextra -Werror tests/wol_test.cpp -o /tmp/wol_test && /tmp/wol_test
+          g++ -std=c++11 -Wall -Wextra -Werror tests/wake_policy_test.cpp -o /tmp/wake_policy_test && /tmp/wake_policy_test

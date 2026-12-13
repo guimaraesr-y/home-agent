@@ -1,7 +1,7 @@
 # Architecture / roadmap
 
 ## 1. Local firmware
-Wi-Fi station; local authenticated HTTP API; target MAC allowlisted by configuration; UDP directed broadcast to port 9. No arbitrary shell. Current implementation uses a local header excluded from Git. Browser-based provisioning is the next step: physically initiated, time-limited, protected setup AP with unique setup credentials and no secrets logged.
+Wi-Fi station; local authenticated HTTP API; target MAC allowlisted by configuration; UDP directed broadcast to port 9. No arbitrary shell. Current implementation uses a local header excluded from Git. Browser provisioning via WiFiManager uses a password-protected AP with a five-minute setup window. Automatic wake is opt-in and probes a configured TCP endpoint; lack of response is only a reachability observation. Runtime mode changes are not persisted yet.
 
 ## 2. Remote control
 Cloudflare Worker HTTP API and per-device Durable Object for serialized command state. ESP initiates outbound HTTPS with certificate validation and separate device credentials. Poll interval initially 15 seconds, backoff and jitter on errors; tune after measuring quotas. Commands include unique IDs, expiry, action allowlist, acknowledgement and bounded retries. Treat packet_sent and boot_confirmed separately. Device token revocation, operator authentication and audit logs. No deployment yet.

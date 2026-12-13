@@ -9,3 +9,7 @@
 - [ ] Capture packet from ESP on PC with Wireshark.
 - [ ] Confirm real wake from sleep and shutdown separately with independent power and physical recovery available.
 - [ ] Verify command authentication, expiry, revocation and replay handling before enabling cloud control.
+
+- [x] Host tests for bounded wake policy: default manual, consecutive misses, cooldown, max retries, recovery and timer rollover.
+- [ ] Verify TCP endpoint is reachable from ESP and reserve PC IP in DHCP.
+- [ ] Validate mode changes and automatic packet transmission against a controlled unreachable endpoint before powering off the PC.
