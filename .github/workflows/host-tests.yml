@@ -1,0 +1,8 @@
+name: Host tests
+on: [push, pull_request]
+jobs:
+  wol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++11 -Wall -Wextra -Werror tests/wol_test.cpp -o /tmp/wol_test && /tmp/wol_test

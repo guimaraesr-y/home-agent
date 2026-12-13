@@ -1,0 +1,10 @@
+firmware/home_agent/config.local.h
+.env
+.env.*
+!.env.example
+.pio/
+build/
+*.bin
+*.elf
+*.exe
+wol_test
