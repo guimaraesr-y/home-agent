@@ -37,6 +37,20 @@ Verifica o PC a cada 15 s. ICMP ou uma das portas TCP deve responder e o MAC obs
 
 A configuraÃ§Ã£o usa dois registros LittleFS com CRC e geraÃ§Ã£o. A migraÃ§Ã£o lÃª o modo legado EEPROM somente se nÃ£o houver registros novos; nunca formata uma partiÃ§Ã£o nÃ£o vazia automaticamente. Em caso de falha de escrita o modo automÃ¡tico Ã© desativado em RAM e a API retorna 503; a configuraÃ§Ã£o anterior pode continuar gravada, portanto confirme a persistÃªncia antes de reiniciar. NÃ£o atualize o layout da flash sem backup. Se o armazenamento nÃ£o montar, a API mostra storage_ready=false e o modo automÃ¡tico permanece desativado.
 
+## Qualidade de código
+
+Os formatadores e linters ficam fixados em requirements-dev.txt. C/C++ e Arduino (.ino) usam clang-format (estilo Google, 2 espaços, 100 colunas, chaves explicitas) e cpplint; Python usa Ruff (formatação, imports e regras de lint, 100 colunas). O runner atua apenas em arquivos rastreados pelo Git, sem tocar em configurações privadas, chaves, binários ou dependências.
+
+```sh
+python -m venv .local/quality-venv
+# Linux/macOS:
+.local/quality-venv/bin/python -m pip install -r requirements-dev.txt
+.local/quality-venv/bin/python tools/quality.py --fix
+.local/quality-venv/bin/python tools/quality.py
+```
+
+No Windows, use `.local/quality-venv/Scripts/python.exe` nos mesmos comandos. `--fix` formata e aplica correções seguras; sem argumentos, apenas verifica. O GitHub Actions executa a verificação de qualidade antes de considerar o projeto validado. O lint de C/C++ é de estilo; compilação e testes com avisos tratados como erros continuam obrigatórios.
+
 ## Testes
 ```sh
 for test in tests/*_test.cpp; do g++ -std=c++11 -Wall -Wextra -Werror -I tests/fakes "$test" -o /tmp/home-agent-test && /tmp/home-agent-test || exit 1; done

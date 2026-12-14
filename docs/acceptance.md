@@ -21,8 +21,9 @@
 - [x] OTA rejects wrong token, unsigned, truncated and tampered images without reboot.
 - [x] Valid signed OTA installed; reboot, same network, retained target and persisted automatic mode confirmed.
 - [ ] Capture 0.3.0 UDP on the wire; prior firmware packet capture and user-confirmed shutdown wake succeeded.
-- [ ] Physical power removal (not only serial reset), delayed router recovery, wrong MAC, wrong-key OTA and interrupted upload.
-- [ ] Actual sleep/shutdown wake on 0.3.0 with independent power and a person present.
+- [x] Physical power removal/reconnection reported by the user; subsequent authenticated diagnostics confirmed 0.3.0, persisted auto mode, storage ready, Wi-Fi and PC reachable.
+- [ ] Delayed router recovery, wrong MAC, wrong-key OTA and interrupted upload.
+- [ ] Actual sleep/shutdown wake on 0.3.0 with independent power and a person present (deferred by user; previous firmware shutdown wake confirmed).
 
 ## Hardware bench sequence
 1. Connect ESP USB, confirm chip ID/4 MB and preserve flash backup. Flash signed-capable firmware without full erase; confirm serial selftest.
