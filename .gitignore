@@ -8,3 +8,8 @@ build/
 *.elf
 *.exe
 wol_test
+
+firmware/home_agent/ota_public.local.h
+*.pem
+__pycache__/
+*.pyc
