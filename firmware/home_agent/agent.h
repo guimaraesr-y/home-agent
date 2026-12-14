@@ -1,0 +1,92 @@
+#pragma once
+
+#include <Arduino.h>
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <WiFiUdp.h>
+#include <WiFiManager.h>
+
+#include "icmp_probe.h"
+#include "ota.h"
+#include "settings_store.h"
+#include "wake_policy.h"
+
+namespace home_agent {
+
+// Owns the firmware lifecycle and the state shared by its cooperative services.
+class Agent {
+ public:
+  void setup();
+  void loop();
+
+ private:
+  // Boot and persistence.
+  bool selfTest();
+  void loadSettings();
+  bool apply(Settings next, bool emergency = false);
+
+  // Wi-Fi provisioning and connection lifecycle.
+  void startStation();
+  void openPortal();
+  void checkSetupButton(uint32_t now);
+  bool serviceNetwork(uint32_t now);
+  void stopServices();
+
+  // PC monitoring and Wake-on-LAN.
+  static uint32_t pack(IPAddress ip);
+  static IPAddress unpack(uint32_t ip);
+  bool localTarget(const Settings& s);
+  bool sendMagic();
+  int macIdentity(IPAddress ip);
+  bool tcpProbe(IPAddress ip, uint16_t port);
+  Observation probe();
+  void monitor(uint32_t now);
+
+  // Local HTTP API.
+  bool authorized();
+  void error(int status, const char* msg);
+  bool requireAuth();
+  void health();
+  void wake();
+  void mode();
+  static bool parsePort(String s, uint16_t& out, bool optional);
+  void configure();
+  void registerRoutes();
+
+  ESP8266WebServer server{80};
+  WiFiUDP udp;
+  WiFiManager wm;
+  WakePolicy policy;
+  SettingsStore store;
+  Settings settings;
+  Ota ota;
+  IcmpProbe icmp;
+
+  // Runtime readiness and network state.
+  bool configured = false;
+  bool serving = false;
+  bool portal = false;
+  uint32_t lastReconnect = 0;
+  uint32_t reconnectDelay = 5000;
+  uint32_t portalStart = 0;
+
+  // Setup button.
+  bool buttonDown = false;
+  bool buttonLatched = false;
+  uint32_t buttonStart = 0;
+
+  // Monitoring and packet rate limit.
+  bool hasSent = false;
+  bool monitorValid = false;
+  uint32_t lastSent = 0;
+  uint32_t lastProbe = 0;
+  const char* observation = "unknown";
+  const char* lastResult = "none";
+
+  // Configuration write rate limit and fault state.
+  bool configWritten = false;
+  bool storageFault = false;
+  uint32_t lastWrite = 0;
+};
+
+}  // namespace home_agent

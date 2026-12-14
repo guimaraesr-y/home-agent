@@ -31,7 +31,7 @@ Para atualizar dependências deliberadamente, edite pyproject.toml e execute uv 
 | C/C++/Arduino | clang-format 19.1.7 | cpplint 2.0.0 |
 | Python | Ruff 0.11.13 | Ruff 0.11.13 |
 
-O clang-format exige linhas em branco entre definições e antes de modificadores de acesso, além de limitar linhas vazias consecutivas. Os grupos de includes são preservados. O runner atua apenas em fontes rastreadas pelo Git. Não modifica credenciais, chaves, dependências ou binários. --fix aplica formatação e correções seguras; sem argumentos apenas verifica. O lint C/C++ é de estilo, não substitui a compilação e análise estática.
+O clang-format exige linhas em branco entre definições e antes de modificadores de acesso, além de limitar linhas vazias consecutivas. Os grupos de includes são preservados. Uma regra adicional em tools/quality.py separa blocos internos de controle adjacentes, sem alterar else/catch/do-while. Os testes verificam a rejeição e correção automática de espaçamento ausente. O runner atua apenas em fontes rastreadas pelo Git. Não modifica credenciais, chaves, dependências ou binários. --fix aplica formatação e correções seguras; sem argumentos apenas verifica. O lint C/C++ é de estilo, não substitui a compilação e análise estática.
 
 ## Cobertura automatizada
 

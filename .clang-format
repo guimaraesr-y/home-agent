@@ -16,3 +16,6 @@ SeparateDefinitionBlocks: Always
 EmptyLineBeforeAccessModifier: Always
 EmptyLineAfterAccessModifier: Never
 MaxEmptyLinesToKeep: 1
+
+AllowShortEnumsOnASingleLine: false
+AllowShortLambdasOnASingleLine: None

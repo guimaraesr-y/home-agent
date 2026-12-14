@@ -39,11 +39,14 @@ int main() {
   // Simulate interruption at each byte of a new record: older valid slot survives.
   Settings erased;
   auto raw = reinterpret_cast<unsigned char*>(&erased);
+
   for (size_t i = 0; i < sizeof(erased); ++i) {
     raw[i] = 0xff;
   }
+
   b.generation = 1;
   seal(b);
+
   for (size_t n = 0; n < sizeof(b); ++n) {
     auto partial = erased;
     memcpy(reinterpret_cast<unsigned char*>(&partial), reinterpret_cast<const unsigned char*>(&b),

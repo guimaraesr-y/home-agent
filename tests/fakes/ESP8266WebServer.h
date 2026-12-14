@@ -3,7 +3,12 @@
 #include <stdint.h>
 #include <string>
 
-enum UploadStatus { UPLOAD_FILE_START, UPLOAD_FILE_WRITE, UPLOAD_FILE_END, UPLOAD_FILE_ABORTED };
+enum UploadStatus {
+  UPLOAD_FILE_START,
+  UPLOAD_FILE_WRITE,
+  UPLOAD_FILE_END,
+  UPLOAD_FILE_ABORTED
+};
 
 struct HTTPUpload {
   UploadStatus status = UPLOAD_FILE_START;

@@ -42,9 +42,11 @@ int main() {
   p.observe(Observation::Reachable);
   misses(p);
   assert(p.attempts() == 5);
+
   for (int i = 0; i < 3; ++i) {
     p.observe(Observation::Reachable);
   }
+
   assert(p.attempts() == 0);
   misses(p);
   assert(p.due(0xfffffff0u));

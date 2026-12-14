@@ -23,6 +23,18 @@ CPP_SCOPE = {
     "wake_policy.h",
     "wol.h",
 }
+# Arduino-dependent translation units are compiled by firmware CI, not host-instrumented.
+RUNTIME_SCOPE = {
+    "agent.h",
+    "agent_config.h",
+    "agent.cpp",
+    "agent_http.cpp",
+    "agent_monitor.cpp",
+    "agent_network.cpp",
+    "agent_settings.cpp",
+    "home_agent.ino",
+    "config.example.h",
+}
 PYTHON_SCOPE = "tools"
 CPP_LINE_MIN = 95
 CPP_BRANCH_MIN = 70
@@ -35,9 +47,11 @@ def run(*args, env=None):
 
 def cpp_coverage():
     tracked = subprocess.check_output(
-        ["git", "ls-files", "firmware/home_agent/*.h"], cwd=ROOT, text=True
+        ["git", "ls-files", "firmware/home_agent"], cwd=ROOT, text=True
     ).splitlines()
-    headers = {Path(path).name for path in tracked} - {"config.example.h"}
+    headers = {
+        Path(path).name for path in tracked if Path(path).suffix in {".h", ".cpp", ".ino"}
+    } - RUNTIME_SCOPE
     if headers != CPP_SCOPE:
         raise RuntimeError(f"Review coverage scope for changed headers: {headers ^ CPP_SCOPE}")
     CPP.mkdir(parents=True, exist_ok=True)

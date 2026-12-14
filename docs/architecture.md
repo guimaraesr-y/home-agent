@@ -1,5 +1,25 @@
 # Architecture / roadmap
 
+## Firmware modules
+
+The Arduino sketch is only an entry point. The Agent instance owns the SDK
+objects and runtime state. Each translation unit implements a single
+responsibility, without exposing mutable global state to other modules.
+
+| File | Responsibility |
+| --- | --- |
+| home_agent.ino | Arduino setup/loop delegation |
+| agent.h / agent.cpp | Runtime ownership, initialization and cooperative scheduling |
+| agent_config.h | Compile-time configuration and safe defaults |
+| agent_network.cpp | Wi-Fi, provisioning, setup button and service lifecycle |
+| agent_monitor.cpp | ICMP/TCP, ARP identity, broadcast and automatic wake |
+| agent_settings.cpp | Persistent settings, migration and write coordination |
+| agent_http.cpp | Local API, authorization, diagnostics and OTA routes |
+
+Protocol, policy, storage and OTA primitives remain in the independently
+host-tested headers. The firmware compile validates all translation units.
+See [coverage](coverage.md) for the difference between host and SDK coverage.
+
 ## Local firmware 0.3.0
 - ESP8266 Arduino core 3.1.2; WiFiManager 2.0.17; 4MB/2MB LittleFS flash layout.
 - Station with capped 5–60 s reconnect backoff. Saved credentials avoid starting a setup portal when the router is temporarily unavailable. First setup and runtime GPIO0 long press open a password-protected, time-limited nonblocking portal. No automatic wake while disconnected or provisioning.

@@ -158,6 +158,7 @@ class QualityTest(unittest.TestCase):
                 patch.object(sys, "argv", ["quality.py", *args]),
                 patch.object(quality, "source_files", return_value=(["x.h"], ["x.py"])),
                 patch.object(quality, "run", return_value=0) as run,
+                patch.object(quality, "check_spacing", return_value=0),
             ):
                 self.assertEqual(quality.main(), 0)
                 self.assertEqual(run.call_count, expected_count)
@@ -165,6 +166,7 @@ class QualityTest(unittest.TestCase):
             patch.object(sys, "argv", ["quality.py"]),
             patch.object(quality, "source_files", return_value=(["x.h"], ["x.py"])),
             patch.object(quality, "run", return_value=1),
+            patch.object(quality, "check_spacing", return_value=0),
         ):
             self.assertEqual(quality.main(), 1)
 

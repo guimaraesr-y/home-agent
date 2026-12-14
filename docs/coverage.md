@@ -25,10 +25,10 @@ O runner usa objetos e dados de cobertura novos a cada execução. Ele verifica 
 | Métrica | Resultado |
 | --- | --- |
 | Suítes C++ | 11 aprovadas |
-| Linhas C++ | 326/326 (100%) |
+| Linhas C++ | 328/328 (100%) |
 | Funções C++ | 40/40 (100%) |
 | Branches C++ | 338/379 (89,2%) |
-| Python | 94% combinada (339 instruções e 76 branches medidos) |
+| Python | 95% combinada (384 instruções e 98 branches medidos) |
 
 Antes desta revisão, o Python tinha 28% de cobertura combinada com os oito testes existentes. Os novos testes de CLI e simulação da bancada elevam a cobertura sem acessar o dispositivo. As métricas C++ podem variar conforme a versão do compilador; o escopo e os limites continuam os mesmos.
 
@@ -46,6 +46,6 @@ As fakes reproduzem interfaces do SDK para testar a lógica, não o comportament
 
 ## Limites
 
-O sketch home_agent.ino (orquestração de Wi-Fi, HTTP, UDP, GPIO e boot) e bibliotecas Arduino/SDK não estão no percentual instrumentado de host. A execução física de 11 verificações, inclusive OTA válida/inválida e retenção de configuração, complementa a medição, mas não representa cobertura de linhas. O código C++ compilado para ESP8266 também é verificado separadamente no CI. As branches artificiais de exceção do compilador são excluídas pelo gcovr; o runner de cobertura é excluído da medição Python por ser infraestrutura de relatório.
+O sketch home_agent.ino, os módulos agent*.cpp/agent*.h (orquestração de Wi-Fi, HTTP, UDP, GPIO e boot) e bibliotecas Arduino/SDK não estão no percentual instrumentado de host. A execução física de 11 verificações, inclusive OTA válida/inválida e retenção de configuração, complementa a medição, mas não representa cobertura de linhas. O código C++ compilado para ESP8266 também é verificado separadamente no CI. As branches artificiais de exceção do compilador são excluídas pelo gcovr; o runner de cobertura é excluído da medição Python por ser infraestrutura de relatório.
 
 O desligamento real do PC com 0.3.0, falhas físicas de rede e interrupção de OTA permanecem no [checklist de aceite](acceptance.md).
