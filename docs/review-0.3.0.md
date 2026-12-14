@@ -41,3 +41,6 @@ The user unplugged the ESP from the PC and powered it from the wall. Subsequent 
 
 ## Code quality follow-up
 Pinned clang-format 19.1.7, cpplint 2.0.0 and Ruff 0.11.13; tracked source formatting and lint passed locally. Six C++ suites and eight Python tests passed on both Windows and WSL. Clean and locally configured firmware builds passed; OpenSSL verified the signed build. The locally configured 434800-byte binary was byte-for-byte identical to the previous physically tested 0.3.0 binary (SHA-256 1820efffd6b80f2910186c4027850ea61c2f38d324928bb039b0bb7afdd7e058). No additional flash/OTA or PC shutdown was needed. A CI quality job now runs the pinned checks. Hosted CI results remain separate from local results.
+
+## Python tooling migration
+The project now uses uv with a committed lockfile and optional hardware dependency group. See development.md for reproducible commands. No firmware source or installed firmware changed in this documentation cycle.

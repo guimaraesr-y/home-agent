@@ -1,63 +1,116 @@
+<div align="center">
+
+<img src="docs/assets/home-agent-cover.webp" alt="Home Agent — Wake-on-LAN, recuperação automática, API local e OTA assinada" width="100%">
+
 # Home Agent
 
-Agente domÃ©stico para ESP8266. Permite enviar Wake-on-LAN manualmente pela rede local ou manter um PC disponÃ­vel por meio de religamento automÃ¡tico com recuperaÃ§Ã£o progressiva.
+**Seu computador disponível quando você precisar.**
 
-## Estado (0.3.0)
-- Firmware local: Wi-Fi 2,4 GHz, portal de configuraÃ§Ã£o protegido, recuperaÃ§Ã£o de conexÃ£o, ICMP/TCP com verificaÃ§Ã£o MAC via ARP, polÃ­tica automÃ¡tica, configuraÃ§Ã£o persistente, diagnÃ³stico e atualizaÃ§Ã£o OTA com assinatura RSA/SHA-256.
-- Cloudflare, MCP remoto e dashboard em nuvem ainda nÃ£o foram implementados.
-- Esta versÃ£o requer validaÃ§Ã£o fÃ­sica. NÃ£o confundir compilaÃ§Ã£o e testes de host com teste de boot real do PC.
+Agente doméstico baseado em ESP8266 para ligar um PC pela rede local,
+recuperar sua disponibilidade automaticamente e atualizar o firmware com segurança.
 
-## InstalaÃ§Ã£o inicial (USB)
-1. Instale Arduino CLI/IDE, core ESP8266 3.1.2 (https://arduino.esp8266.com/stable/package_esp8266com_index.json) e WiFiManager 2.0.17.
-2. Copie firmware/home_agent/config.example.h para firmware/home_agent/config.local.h. Defina uma senha de setup exclusiva de 8â€“63 caracteres, um token aleatÃ³rio com pelo menos 32 caracteres, MAC/IP do PC e portas de monitoramento. Deixe o SSID vazio para usar o portal.
-3. Confirme a placa e o layout. O ESP8266EX testado possui 4 MB; perfil usado: esp8266:esp8266:nodemcuv2:eesz=4M2M. FaÃ§a backup integral antes da primeira gravaÃ§Ã£o; nÃ£o apague toda a flash durante upgrades.
-4. Opcional: configure a chave pÃºblica OTA antes de compilar (veja docs/ota.md). Sem chave pÃºblica vÃ¡lida, OTA fica desativado.
-5. Compile e grave:
-```sh
-arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2:eesz=4M2M --output-dir build firmware/home_agent
-arduino-cli upload --port COM3 --fqbn esp8266:esp8266:nodemcuv2:eesz=4M2M --input-dir build firmware/home_agent
-```
-6. Se nÃ£o houver credenciais Wi-Fi salvas, conecte o celular ao AP HomeAgent-Setup-<chipid>, usando HOME_SETUP_PASSWORD. Abra http://192.168.4.1 e configure sua rede 2,4 GHz. O portal dura cinco minutos. Para reabrir com a placa jÃ¡ ligada, segure o botÃ£o FLASH (GPIO0) por trÃªs segundos, sem reiniciar a placa; nÃ£o segure durante o boot. Para firmware com SSID fixo, altere o header local.
-7. O monitor serial (115200 baud) informa o IP. Alimente o ESP com carregador USB independente do PC. Reserve os IPs do PC e ESP no DHCP do roteador.
+![Firmware](https://img.shields.io/badge/firmware-0.3.0-0891b2)
+![ESP8266](https://img.shields.io/badge/ESP8266-Arduino-007D9C)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
+![uv](https://img.shields.io/badge/uv-dependencies-6E56CF)
 
-## Controle pela LAN
-O CLI usa Python 3 sem dependÃªncias externas. Informe o token quando solicitado ou por HOME_AGENT_TOKEN (nÃ£o o grave no histÃ³rico). Substitua IP_ESP pelos dados do agente:
-```sh
-python tools/home_agent.py IP_ESP health
-python tools/home_agent.py IP_ESP diagnostics
-python tools/home_agent.py IP_ESP wake
-python tools/home_agent.py IP_ESP mode auto
-python tools/home_agent.py IP_ESP mode manual
-python tools/home_agent.py IP_ESP config IP_PC MAC_PC 445 --alternate-port 0
-```
-O modo Ã© manual por padrÃ£o, e o modo escolhido Ã© persistido. Altere o alvo somente em modo manual. Porta alternativa 0 desabilita o segundo teste TCP. A mudanÃ§a de configuraÃ§Ã£o Ã© limitada a uma a cada cinco segundos (manual pode interromper imediatamente). O retorno de wake confirma transmissÃ£o local, nÃ£o o boot.
+[Instalação](docs/getting-started.md) · [Operação](docs/usage.md) · [OTA](docs/ota.md) · [Desenvolvimento](docs/development.md) · [Arquitetura](docs/architecture.md)
 
-## PolÃ­tica automÃ¡tica
-Verifica o PC a cada 15 s. ICMP ou uma das portas TCP deve responder e o MAC observado no ARP deve corresponder ao alvo. Uma falha de rede ou conflito de identidade Ã© estado desconhecido; nÃ£o aciona automaticamente. TrÃªs observaÃ§Ãµes consecutivas de indisponibilidade disparam a primeira tentativa. A ausÃªncia de resposta nÃ£o comprova que a mÃ¡quina estÃ¡ desligada. ApÃ³s enviar: espera 1, 2, 5, 10 e 15 minutos (mÃ¡ximo de 15 minutos), repetindo enquanto estiver indisponÃ­vel. Falhas de envio tÃªm backoff separado de 15/30/60 segundos. TrÃªs respostas positivas consecutivas encerram o incidente. Desabilite o modo automÃ¡tico antes de desligar o PC intencionalmente.
+</div>
 
-A configuraÃ§Ã£o usa dois registros LittleFS com CRC e geraÃ§Ã£o. A migraÃ§Ã£o lÃª o modo legado EEPROM somente se nÃ£o houver registros novos; nunca formata uma partiÃ§Ã£o nÃ£o vazia automaticamente. Em caso de falha de escrita o modo automÃ¡tico Ã© desativado em RAM e a API retorna 503; a configuraÃ§Ã£o anterior pode continuar gravada, portanto confirme a persistÃªncia antes de reiniciar. NÃ£o atualize o layout da flash sem backup. Se o armazenamento nÃ£o montar, a API mostra storage_ready=false e o modo automÃ¡tico permanece desativado.
+---
 
-## Qualidade de código
+## O que é o Home Agent?
 
-Os formatadores e linters ficam fixados em requirements-dev.txt. C/C++ e Arduino (.ino) usam clang-format (estilo Google, 2 espaços, 100 colunas, chaves explicitas) e cpplint; Python usa Ruff (formatação, imports e regras de lint, 100 colunas). O runner atua apenas em arquivos rastreados pelo Git, sem tocar em configurações privadas, chaves, binários ou dependências.
+O ESP fica conectado ao Wi-Fi de 2,4 GHz e alimentado por uma fonte USB independente do computador. Ele pode enviar um Magic Packet Wake-on-LAN sob demanda ou monitorar o PC e tentar religá-lo automaticamente quando estiver indisponível.
 
-```sh
-python -m venv .local/quality-venv
-# Linux/macOS:
-.local/quality-venv/bin/python -m pip install -r requirements-dev.txt
-.local/quality-venv/bin/python tools/quality.py --fix
-.local/quality-venv/bin/python tools/quality.py
+| Recurso | Descrição |
+| --- | --- |
+| Wake-on-LAN | Acionamento manual pela API ou CLI local. |
+| Recuperação automática | Monitoramento ICMP/TCP, verificação MAC e tentativas progressivas. |
+| Persistência | Configuração redundante em LittleFS com CRC e recuperação de registros. |
+| Wi-Fi | Portal protegido e reconexão automática. |
+| OTA assinada | Atualização pela LAN com token e assinatura RSA/SHA-256. |
+| Diagnóstico | Estado do PC, sinal Wi-Fi, memória, tentativas e persistência. |
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    Client["CLI / API local"] -->|"HTTP autenticado"| ESP["ESP8266<br/>alimentação independente"]
+    ESP -->|"ICMP / TCP + ARP"| PC["PC via Ethernet"]
+    ESP -->|"Magic Packet UDP"| PC
+    ESP <-->|"Configuração A/B"| FS["LittleFS"]
+    Firmware["Firmware assinado"] -->|"OTA pela LAN"| ESP
 ```
 
-No Windows, use `.local/quality-venv/Scripts/python.exe` nos mesmos comandos. `--fix` formata e aplica correções seguras; sem argumentos, apenas verifica. O GitHub Actions executa a verificação de qualidade antes de considerar o projeto validado. O lint de C/C++ é de estilo; compilação e testes com avisos tratados como erros continuam obrigatórios.
+O modo automático permanece salvo quando a energia acaba. Uma ausência de resposta indica indisponibilidade, não comprova que o PC está desligado.
 
-## Testes
+## Início rápido
+
+**Pré-requisitos:** ESP8266 (perfil de 4 MB validado), fonte USB independente, rede Wi-Fi de 2,4 GHz, PC com Ethernet e Wake-on-LAN habilitado. Para desenvolver, instale Git, Arduino CLI, OpenSSL e [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+1. Configure o dispositivo seguindo o [guia de instalação](docs/getting-started.md).
+2. Grave o firmware inicialmente via USB.
+3. Configure o Wi-Fi pelo portal do ESP e descubra seu IP.
+4. Na raiz do repositório, use:
+
 ```sh
-for test in tests/*_test.cpp; do g++ -std=c++11 -Wall -Wextra -Werror -I tests/fakes "$test" -o /tmp/home-agent-test && /tmp/home-agent-test || exit 1; done
-python -m unittest discover -s tests -p 'test_*.py'
+uv sync --locked
+uv run --locked python tools/home_agent.py IP_ESP diagnostics
+uv run --locked python tools/home_agent.py IP_ESP wake
+uv run --locked python tools/home_agent.py IP_ESP mode auto
 ```
-Smoke test fÃ­sico, sem desligar o PC: python tools/hardware_check.py IP_ESP --wake.
-Veja docs/acceptance.md para a matriz de testes fÃ­sicos e docs/ota.md para atualizaÃ§Ã£o.
 
-## SeguranÃ§a
-HTTP local com Bearer token nÃ£o oferece confidencialidade. Use somente LAN confiÃ¡vel, sem redirecionar portas ou expor Ã  internet. OTA exige token e imagem assinada, mas nÃ£o protege contra captura do token/binÃ¡rio na LAN nem rollback para uma imagem antiga assinada. BinÃ¡rios personalizados podem conter credenciais; nÃ£o os publique. NÃ£o hÃ¡ execuÃ§Ã£o arbitrÃ¡ria de comandos.
+Substitua `IP_ESP` pelo endereço do dispositivo. O CLI solicita o token quando necessário. Para desligar o PC intencionalmente sem religamento automático, escolha `mode manual`.
+
+> [!IMPORTANT]
+> A API é local e usa HTTP sem TLS. Não exponha a porta do ESP à internet. A integração em nuvem e o MCP remoto ainda não estão implementados.
+
+## Documentação
+
+| Guia | Conteúdo |
+| --- | --- |
+| [Instalação](docs/getting-started.md) | Hardware, BIOS, configuração, compilação e primeira gravação. |
+| [Operação e API](docs/usage.md) | CLI, endpoints, diagnóstico e política automática. |
+| [Atualização OTA](docs/ota.md) | Chaves, assinatura, atualização e recuperação. |
+| [Desenvolvimento](docs/development.md) | uv, lint, formatação, testes e CI. |
+| [Arquitetura](docs/architecture.md) | Componentes, armazenamento e próximos passos. |
+| [Validação](docs/acceptance.md) | Checklist físico e critérios de aceite. |
+| [Relatório 0.3.0](docs/review-0.3.0.md) | Evidências dos testes e limitações conhecidas. |
+| [Índice de documentação](docs/README.md) | Organização dos guias. |
+
+## Estado do projeto
+
+A versão **0.3.0** passou nos testes de integração física USB/OTA, persistência e reconexão Wi-Fi. O modo automático foi preservado após um desligamento físico do ESP. O religamento do PC após desligamento foi confirmado na versão anterior; o teste equivalente com a versão atual foi adiado.
+
+| Validação | Estado |
+| --- | --- |
+| Testes C++ e Python | Aprovados localmente |
+| Integração física do ESP | 11 verificações aprovadas |
+| OTA assinada e rejeição de imagens inválidas | Validada |
+| Recuperação de energia do ESP | Validada |
+| CI hospedado | Falha antes das etapas; validação local disponível |
+| Controle pela internet / Cloudflare / MCP | Planejado |
+
+## Estrutura
+
+```text
+home-agent/
+├── firmware/home_agent/   Firmware Arduino e módulos C++
+├── tools/                 CLI, assinatura, qualidade e testes físicos
+├── tests/                 Testes C++ e Python
+├── docs/                  Guias, arquitetura e evidências
+├── pyproject.toml         Configuração Python e dependências
+└── uv.lock                Resolução reproduzível das dependências
+```
+
+## Segurança
+
+As credenciais locais, chaves privadas e binários personalizados nunca devem ser versionados. O firmware não executa comandos arbitrários. A OTA valida a assinatura, mas ainda não oferece proteção contra rollback de versões antigas nem recuperação automática de um firmware que não inicialize. Consulte o [guia OTA](docs/ota.md).
+
+<div align="center">
+
+**Home Agent** · Um agente local, pequeno e autônomo.
+
+</div>

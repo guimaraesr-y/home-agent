@@ -24,7 +24,7 @@ def run(tool, *args):
     if not executable.is_file() and (scripts / (tool + ".exe")).is_file():
         executable = scripts / (tool + ".exe")
     if not executable.is_file():
-        raise SystemExit(f"Missing {tool}; install requirements-dev.txt in this Python environment")
+        raise SystemExit(f"Missing {tool}; run uv sync --locked and use uv run")
     return subprocess.run([str(executable), *args], cwd=ROOT, check=False).returncode
 
 
