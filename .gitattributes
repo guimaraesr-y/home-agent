@@ -1,0 +1,12 @@
+# Normalize text in Git; keep generated images binary.
+* text=auto
+*.md text eol=lf
+*.py text eol=lf
+*.h text eol=lf
+*.cpp text eol=lf
+*.ino text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+uv.lock text eol=lf
+*.webp binary

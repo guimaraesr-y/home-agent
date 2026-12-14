@@ -1,3 +1,22 @@
+[project]
+name = "home-agent"
+version = "0.3.0"
+description = "Local tooling for the Home Agent ESP8266 firmware"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "clang-format==19.1.7",
+    "cpplint==2.0.0",
+    "ruff==0.11.13",
+]
+hardware = ["pyserial==3.5"]
+
+[tool.uv]
+package = false
+
 [tool.ruff]
 target-version = "py311"
 line-length = 100
