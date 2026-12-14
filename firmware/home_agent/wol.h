@@ -11,12 +11,15 @@ inline int hexDigit(char c) {
   if (c >= '0' && c <= '9') {
     return c - '0';
   }
+
   if (c >= 'a' && c <= 'f') {
     return c - 'a' + 10;
   }
+
   if (c >= 'A' && c <= 'F') {
     return c - 'A' + 10;
   }
+
   return -1;
 }
 
@@ -24,25 +27,34 @@ inline bool parseMac(const char* text, uint8_t (&mac)[6]) {
   if (!text) {
     return false;
   }
+
   bool nonzero = false;
+
   for (size_t i = 0; i < 6; ++i) {
     if (!*text) {
       return false;
     }
+
     int hi = hexDigit(*text++);
+
     if (!*text) {
       return false;
     }
+
     int lo = hexDigit(*text++);
+
     if (hi < 0 || lo < 0) {
       return false;
     }
+
     mac[i] = static_cast<uint8_t>(hi * 16 + lo);
     nonzero = nonzero || mac[i] != 0;
+
     if (i < 5 && *text++ != ':') {
       return false;
     }
   }
+
   return *text == '\0' && nonzero && !(mac[0] & 1);
 }
 
@@ -50,6 +62,7 @@ inline void magicPacket(const uint8_t (&mac)[6], uint8_t (&packet)[kPacketSize])
   for (size_t i = 0; i < 6; ++i) {
     packet[i] = 0xff;
   }
+
   for (size_t i = 6; i < kPacketSize; ++i) {
     packet[i] = mac[(i - 6) % 6];
   }

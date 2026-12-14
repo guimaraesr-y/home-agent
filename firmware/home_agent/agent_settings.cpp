@@ -1,0 +1,76 @@
+#include "agent.h"
+
+#include <EEPROM.h>
+
+#include "agent_config.h"
+#include "mode_record.h"
+#include "wol.h"
+
+namespace home_agent {
+
+void Agent::loadSettings() {
+  bool mounted = store.begin();
+
+  if (!mounted || !store.load(settings)) {
+    IPAddress ip;
+
+    if (ip.fromString(HOME_TARGET_IP)) {
+      settings.ip = pack(ip);
+    }
+
+    parseMac(HOME_TARGET_MAC, settings.mac);
+    settings.port = HOME_TARGET_PORT;
+    settings.alternate = HOME_TARGET_ALT_PORT;
+    EEPROM.begin(sizeof(uint32_t));
+    uint32_t raw = 0;
+    EEPROM.get(0, raw);
+    // Never resurrect a legacy auto setting if new records exist but are corrupted.
+    settings.automatic = (!store.hasRecords() && (decodeMode(raw) == StoredMode::Auto ||
+                                                  (raw == 0xffffffffu && HOME_AUTO_DEFAULT)))
+                             ? 1
+                             : 0;
+    if (mounted && validTarget(settings) && !store.save(settings)) {
+      storageFault = true;
+    }
+  }
+
+  monitorValid = validTarget(settings);
+  policy.setAuto(mounted && !storageFault && store.persisted() && monitorValid &&
+                 settings.automatic);
+  if (mounted) {
+    LittleFS.remove("/ota.pending");
+    ota.begin();
+  }
+}
+
+bool Agent::apply(Settings next, bool emergency) {
+  if (!validTarget(next)) {
+    error(400, "invalid_target");
+    return false;
+  }
+
+  if (!emergency && configWritten && static_cast<uint32_t>(millis() - lastWrite) < 5000 &&
+      !sameConfig(settings, next)) {
+    error(429, "configuration_rate_limited");
+    return false;
+  }
+
+  if (!store.save(next)) {
+    storageFault = true;
+    policy.setAuto(false);
+    error(503, "persistence_failed");
+    return false;
+  }
+
+  if (!sameConfig(settings, next)) {
+    configWritten = true;
+    lastWrite = millis();
+  }
+
+  settings = next;
+  storageFault = false;
+  monitorValid = true;
+  return true;
+}
+
+}  // namespace home_agent

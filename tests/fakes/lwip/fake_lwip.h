@@ -89,6 +89,7 @@ inline pbuf* pbuf_alloc(int, size_t n, int) {
   if (lwip.noBuffer) {
     return nullptr;
   }
+
   auto p = new pbuf;
   p->bytes.resize(n);
   ++lwip.liveBuffers;
@@ -104,6 +105,7 @@ inline int pbuf_take(pbuf* p, const void* data, size_t n) {
   if (lwip.failTake || n > p->bytes.size()) {
     return -1;
   }
+
   memcpy(p->bytes.data(), data, n);
   return ERR_OK;
 }
@@ -112,10 +114,13 @@ inline uint16_t pbuf_copy_partial(pbuf* p, void* dst, uint16_t n, uint16_t offse
   if (offset >= p->bytes.size()) {
     return 0;
   }
+
   size_t count = p->bytes.size() - offset;
+
   if (count > n) {
     count = n;
   }
+
   memcpy(dst, p->bytes.data() + offset, count);
   return count;
 }
@@ -125,9 +130,11 @@ inline int raw_sendto(raw_pcb* pcb, pbuf* p, const ip_addr_t* ip) {
     return -1;
   }
   ++lwip.sent;
+
   if (lwip.reply == Reply::None) {
     return ERR_OK;
   }
+
   icmp_echo_hdr echo;
   memcpy(&echo, p->bytes.data(), sizeof(echo));
   echo.type = ICMP_ER;
@@ -136,6 +143,7 @@ inline int raw_sendto(raw_pcb* pcb, pbuf* p, const ip_addr_t* ip) {
   ++lwip.liveBuffers;
   reply->bytes.resize(20 + sizeof(echo));
   reply->bytes[0] = 0x45;
+
   switch (lwip.reply) {
     case Reply::WrongSource:
       source ^= 1;
@@ -161,15 +169,20 @@ inline int raw_sendto(raw_pcb* pcb, pbuf* p, const ip_addr_t* ip) {
     default:
       break;
   }
+
   memcpy(reply->bytes.data() + 20, &echo, sizeof(echo));
+
   if (lwip.reply == Reply::Empty) {
     reply->bytes.clear();
   }
+
   if (lwip.reply == Reply::ShortEcho) {
     reply->bytes.resize(21);
   }
+
   if (!pcb->cb(pcb->arg, pcb, reply, &source)) {
     pbuf_free(reply);
   }
+
   return ERR_OK;
 }

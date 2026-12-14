@@ -8,12 +8,15 @@ int main() {
   const uint8_t expected[] = {2, 0x12, 0x34, 0xab, 0xcd, 0xef};
   assert(std::memcmp(mac, expected, 6) == 0);
   home_agent::magicPacket(mac, packet);
+
   for (size_t i = 0; i < 6; ++i) {
     assert(packet[i] == 255);
   }
+
   for (size_t i = 0; i < 16; ++i) {
     assert(std::memcmp(packet + 6 + i * 6, expected, 6) == 0);
   }
+
   const char* invalid[] = {nullptr,
                            "0",
                            "",

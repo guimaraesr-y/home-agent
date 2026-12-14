@@ -48,6 +48,7 @@ int main() {
       item.second[0] ^= 1;
     }
   }
+
   SettingsStore fallback;
   assert(fallback.begin() && fallback.load(got));
   assert(got.automatic);

@@ -7,9 +7,11 @@ using home_agent::WakePolicy;
 int main() {
   WakePolicy p;
   p.setAuto(true);
+
   for (int i = 0; i < 3; ++i) {
     p.observe(Observation::Unreachable);
   }
+
   assert(p.due(0));
   p.attempted(0, false);
   assert(p.failures() == 1 && p.attempts() == 0 && !p.due(14999) && p.due(15000));
@@ -38,9 +40,11 @@ int main() {
   assert(!p.due(UINT32_MAX));
   p.setAuto(true);
   assert(!p.due(0));
+
   for (int i = 0; i < 3; ++i) {
     p.observe(Observation::Unreachable);
   }
+
   p.attempted(UINT32_MAX - 1000, false);
   assert(!p.due(13998) && p.due(13999));
 }

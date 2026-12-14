@@ -26,6 +26,7 @@ struct FakeESP {
     if (failRead) {
       return false;
     }
+
     memset(p, erased ? 255 : 0, n);
     return true;
   }
@@ -68,9 +69,11 @@ struct FakeFS {
 
   bool format() {
     ++formats;
+
     if (failFormat) {
       return false;
     }
+
     failMount = false;
     files.clear();
     return true;
@@ -84,6 +87,7 @@ struct FakeFS {
     if (failRemove) {
       return false;
     }
+
     return files.erase(p) > 0;
   }
 
@@ -91,6 +95,7 @@ struct FakeFS {
     if (failRename || !exists(from)) {
       return false;
     }
+
     files[to] = files[from];
     files.erase(from);
     return true;
@@ -98,14 +103,17 @@ struct FakeFS {
 
   File open(const char* p, const char* mode) {
     File f;
+
     if ((mode[0] == 'w' && failOpenWrite) || (mode[0] != 'w' && failOpenRead)) {
       return f;
     }
+
     if (mode[0] == 'w') {
       files[p].clear();
     } else if (!exists(p)) {
       return f;
     }
+
     f.fs = this;
     f.path = p;
     f.opened = true;
@@ -121,15 +129,18 @@ inline size_t File::read(uint8_t* d, size_t n) {
   if (n > size()) {
     n = size();
   }
+
   memcpy(d, fs->files[path].data(), n);
   return n;
 }
 
 inline size_t File::write(const uint8_t* p, size_t n) {
   ++fs->writes;
+
   if (fs->failWrite) {
     n /= 2;
   }
+
   fs->files[path].insert(fs->files[path].end(), p, p + n);
   return n;
 }

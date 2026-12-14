@@ -4,6 +4,7 @@
 #include <LittleFS.h>
 #include <Updater.h>
 #include <BearSSLHelpers.h>
+
 #if !defined(HOME_AGENT_HOST_TEST) && __has_include("ota_public.local.h")
 #include "ota_public.local.h"
 #endif
@@ -17,6 +18,7 @@ class Ota {
     static BearSSL::PublicKey key(HOME_OTA_PUBLIC_KEY);
     static BearSSL::HashSHA256 hash;
     static BearSSL::SigningVerifier verify(&key);
+
     if (key.isRSA()) {
       Update.installSignature(&hash, &verify);
       enabled_ = true;
@@ -39,13 +41,16 @@ class Ota {
         failed_ = true;
         return;
       }
+
       started_ = true;
       failed_ = false;
       total_ = 0;
+
       if (!auth || !enabled_ || !storage || u.name != "firmware") {
         failed_ = true;
         return;
       }
+
       LittleFS.remove(path);
       file_ = LittleFS.open(path, "w");
       active_ = static_cast<bool>(file_);
@@ -67,24 +72,30 @@ class Ota {
       if (storage) {
         cancel();
       }
+
       failed_ = true;
     }
   }
 
   bool finish(bool auth) {
     bool ok = false;
+
     if (auth && enabled_ && complete_ && !failed_) {
       File f = LittleFS.open(path, "r");
+
       if (f && f.size() == total_ && total_ <= maxBytes && Update.begin(total_, U_FLASH)) {
         size_t written = Update.writeStream(f);
+
         if (written == total_) {
           ok = Update.end(false);
         } else if (Update.isRunning()) {
           Update.end(false);
         }
       }
+
       f.close();
     }
+
     cancel();
     return ok;
   }
@@ -100,8 +111,10 @@ class Ota {
     if (file_) {
       file_.close();
     }
+
     active_ = complete_ = false;
     total_ = 0;
+
     if (LittleFS.exists(path)) {
       LittleFS.remove(path);
     }
@@ -111,6 +124,12 @@ class Ota {
   const char* path = "/ota.pending";
   File file_;
   size_t total_ = 0;
-  bool enabled_ = false, active_ = false, complete_ = false, failed_ = false, started_ = false;
+  bool enabled_ = false;
+
+  // Per-request staging state.
+  bool active_ = false;
+  bool complete_ = false;
+  bool failed_ = false;
+  bool started_ = false;
 };
 }  // namespace home_agent

@@ -87,8 +87,8 @@ A versão **0.3.0** passou nos testes de integração física USB/OTA, persistê
 
 | Validação | Estado |
 | --- | --- |
-| Testes C++ e Python | 11 suítes C++ e 25 testes Python |
-| Cobertura instrumentada | C++: 100% de linhas / 89,2% de branches (7 módulos no host); Python: 94% combinada |
+| Testes C++ e Python | 11 suítes C++ e 29 testes Python |
+| Cobertura instrumentada | C++: 100% de linhas / 89,2% de branches (7 módulos no host); Python: 95% combinada |
 | Integração física do ESP | 11 verificações aprovadas |
 | OTA assinada e rejeição de imagens inválidas | Validada |
 | Recuperação de energia do ESP | Validada |
