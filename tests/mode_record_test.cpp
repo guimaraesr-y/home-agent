@@ -1,5 +1,6 @@
 #include "../firmware/home_agent/mode_record.h"
 #include <cassert>
+
 int main() {
   using home_agent::decodeMode;
   using home_agent::encodeMode;

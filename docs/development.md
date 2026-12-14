@@ -31,7 +31,11 @@ Para atualizar dependências deliberadamente, edite pyproject.toml e execute uv 
 | C/C++/Arduino | clang-format 19.1.7 | cpplint 2.0.0 |
 | Python | Ruff 0.11.13 | Ruff 0.11.13 |
 
-O runner atua apenas em fontes rastreadas pelo Git. Não modifica credenciais, chaves, dependências ou binários. --fix aplica formatação e correções seguras; sem argumentos apenas verifica. O lint C/C++ é de estilo, não substitui a compilação e análise estática.
+O clang-format exige linhas em branco entre definições e antes de modificadores de acesso, além de limitar linhas vazias consecutivas. Os grupos de includes são preservados. O runner atua apenas em fontes rastreadas pelo Git. Não modifica credenciais, chaves, dependências ou binários. --fix aplica formatação e correções seguras; sem argumentos apenas verifica. O lint C/C++ é de estilo, não substitui a compilação e análise estática.
+
+## Cobertura automatizada
+
+Execute `uv run --locked python tools/coverage_check.py` com G++ e gcov no PATH. O CI exige cobertura mínima e publica os relatórios. Veja [cobertura de testes](coverage.md) para limites, escopo e cenários.
 
 ## Testes C++
 
@@ -75,6 +79,6 @@ Esse teste reinicia o ESP e altera temporariamente configurações, valida a OTA
 
 ## CI e critérios de aceite
 
-O workflow do GitHub Actions verifica qualidade, executa testes de host e compila o firmware com e sem suporte OTA, usando as versões fixadas. As execuções hospedadas recentes falharam antes das etapas; as evidências locais são registradas separadamente.
+O workflow do GitHub Actions verifica qualidade, executa testes de host e compila o firmware com e sem suporte OTA, usando as versões fixadas. Os jobs hospedados de qualidade, host e firmware passaram no PR #3. As evidências locais e a cobertura instrumentada são registradas separadamente.
 
 Consulte [checklist físico](acceptance.md) e [relatório da versão](review-0.3.0.md).

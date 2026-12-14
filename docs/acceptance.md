@@ -8,7 +8,8 @@
 - [x] Wake policy: manual, unknown, consecutive misses, bounded backoff, failed send vs successful send, repeated retries after 24h, stable recovery, timer wrap.
 - [x] Local CLI integration against loopback mock HTTP server: authorization, POST, multipart and redirect refusal.
 - [x] RSA signature format and tampered payload rejection using OpenSSL.
-- [ ] GitHub Actions run successfully in hosted environment (check latest status).
+- [x] GitHub Actions quality, host and firmware jobs passed on PR #3.
+- [x] Host coverage measured for seven C++ modules and Python tooling; see coverage.md.
 - [x] Physical API/USB/OTA integration suite (11 checks; see review-0.3.0.md).
 - [x] Extended wake recovery tests and hardware runner unit tests.
 - [ ] Remaining physical fault-injection and PC boot tests below.

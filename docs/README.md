@@ -15,6 +15,7 @@
 
 ## Para validar
 
+- [Cobertura de testes](coverage.md): medição instrumentada, limites e escopo.
 - [Checklist de aceite](acceptance.md): testes físicos e pendências.
 - [Relatório de validação 0.3.0](review-0.3.0.md): evidências históricas e limitações.
 

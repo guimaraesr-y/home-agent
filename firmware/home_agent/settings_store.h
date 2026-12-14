@@ -1,8 +1,11 @@
 #pragma once
+
 #include <LittleFS.h>
 #include <flash_hal.h>
 #include "settings_record.h"
+
 namespace home_agent {
+
 class SettingsStore {
  public:
   bool begin() {
@@ -35,6 +38,7 @@ class SettingsStore {
     ready_ = true;
     return true;
   }
+
   bool load(Settings& out) {
     Settings a, b;
     a.magic = b.magic = 0;
@@ -48,6 +52,7 @@ class SettingsStore {
     current_ = out;
     return true;
   }
+
   bool save(Settings next) {
     if (!ready_ || !validTarget(next)) {
       return false;
@@ -85,12 +90,15 @@ class SettingsStore {
     active_ = slot;
     return true;
   }
+
   bool hasRecords() const {
     return ready_ && (LittleFS.exists("/settings.a") || LittleFS.exists("/settings.b"));
   }
+
   bool ready() const {
     return ready_;
   }
+
   bool persisted() const {
     return active_ >= 0;
   }
@@ -103,6 +111,7 @@ class SettingsStore {
     }
     return f.read(reinterpret_cast<uint8_t*>(&s), sizeof(s)) == sizeof(s);
   }
+
   bool ready_ = false;
   int active_ = -1;
   Settings current_;

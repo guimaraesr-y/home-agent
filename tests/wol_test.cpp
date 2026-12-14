@@ -1,6 +1,7 @@
 #include "../firmware/home_agent/wol.h"
 #include <cassert>
 #include <cstring>
+
 int main() {
   uint8_t mac[6], packet[home_agent::kPacketSize];
   assert(home_agent::parseMac("02:12:34:ab:CD:ef", mac));
@@ -14,6 +15,7 @@ int main() {
     assert(std::memcmp(packet + 6 + i * 6, expected, 6) == 0);
   }
   const char* invalid[] = {nullptr,
+                           "0",
                            "",
                            "02:12",
                            "02:12:34:ab:cd:eg",

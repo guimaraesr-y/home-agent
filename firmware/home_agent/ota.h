@@ -1,12 +1,15 @@
 #pragma once
+
 #include <ESP8266WebServer.h>
 #include <LittleFS.h>
 #include <Updater.h>
 #include <BearSSLHelpers.h>
-#if __has_include("ota_public.local.h")
+#if !defined(HOME_AGENT_HOST_TEST) && __has_include("ota_public.local.h")
 #include "ota_public.local.h"
 #endif
+
 namespace home_agent {
+
 class Ota {
  public:
   void begin() {
@@ -20,12 +23,15 @@ class Ota {
     }
 #endif
   }
+
   bool enabled() const {
     return enabled_;
   }
+
   bool busy() const {
     return active_;
   }
+
   void upload(HTTPUpload& u, bool auth, bool storage) {
     if (u.status == UPLOAD_FILE_START) {
       if (started_) {
@@ -64,6 +70,7 @@ class Ota {
       failed_ = true;
     }
   }
+
   bool finish(bool auth) {
     bool ok = false;
     if (auth && enabled_ && complete_ && !failed_) {
@@ -81,6 +88,7 @@ class Ota {
     cancel();
     return ok;
   }
+
   void cancel() {
     discard();
     started_ = false;
@@ -98,6 +106,7 @@ class Ota {
       LittleFS.remove(path);
     }
   }
+
   static constexpr size_t maxBytes = 900000;
   const char* path = "/ota.pending";
   File file_;
