@@ -1,11 +1,14 @@
 #pragma once
+
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <lwip/raw.h>
 #include <lwip/icmp.h>
 #include <lwip/inet_chksum.h>
 #include <lwip/pbuf.h>
+
 namespace home_agent {
+
 class IcmpProbe {
  public:
   bool ping(IPAddress ip, uint32_t timeoutMs = 350) {
@@ -70,6 +73,7 @@ class IcmpProbe {
     pbuf_free(p);
     return 1;
   }
+
   ip_addr_t address_{};
   uint16_t id_ = 0, seq_ = 0, sequence_ = 0;
   volatile bool received_ = false;

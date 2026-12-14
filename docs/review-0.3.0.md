@@ -44,3 +44,6 @@ Pinned clang-format 19.1.7, cpplint 2.0.0 and Ruff 0.11.13; tracked source forma
 
 ## Python tooling migration
 The project now uses uv with a committed lockfile and optional hardware dependency group. See development.md for reproducible commands. No firmware source or installed firmware changed in this documentation cycle.
+
+## Readability and coverage follow-up
+The PR #3 hosted jobs (quality, host, firmware) all passed. The follow-up enforces blank lines between C++ definitions via clang-format and checks the rule on headers and Arduino sketches. Host suites now exercise storage fault injection, OTA state transitions, ICMP reply validation and cleanup, plus Python CLI and simulated acceptance. Windows instrumentation measured 326/326 C++ lines, 40/40 functions, 338/379 branches and 94% combined Python coverage (baseline 28%). See coverage.md for scope and gates; hardware sketch/SDK and real network/flash behavior are not included in those percentages.

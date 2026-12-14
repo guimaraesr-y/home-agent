@@ -2,11 +2,13 @@
 #include <cassert>
 using home_agent::Observation;
 using home_agent::WakePolicy;
+
 void misses(WakePolicy& p) {
   for (int i = 0; i < 3; ++i) {
     p.observe(Observation::Unreachable);
   }
 }
+
 int main() {
   WakePolicy p;
   misses(p);

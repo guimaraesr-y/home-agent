@@ -2,6 +2,7 @@
 #include <cassert>
 using home_agent::Settings;
 using home_agent::SettingsStore;
+
 int main() {
   Settings s;
   s.ip = 0xc0a80364;

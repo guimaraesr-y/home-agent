@@ -3,6 +3,7 @@
 #include <stdint.h>
 using home_agent::Observation;
 using home_agent::WakePolicy;
+
 int main() {
   WakePolicy p;
   p.setAuto(true);

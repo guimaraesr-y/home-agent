@@ -5,12 +5,14 @@
 #include <EEPROM.h>
 #include <lwip/etharp.h>
 #include <flash_hal.h>
+
 #include "mode_record.h"
 #include "wol.h"
 #include "wake_policy.h"
 #include "icmp_probe.h"
 #include "settings_store.h"
 #include "ota.h"
+
 #if __has_include("config.local.h")
 #include "config.local.h"
 #else
@@ -26,6 +28,7 @@
 #ifndef HOME_TARGET_ALT_PORT
 #define HOME_TARGET_ALT_PORT 0
 #endif
+
 using home_agent::decodeMode;
 using home_agent::IcmpProbe;
 using home_agent::kPacketSize;
@@ -39,6 +42,7 @@ using home_agent::SettingsStore;
 using home_agent::StoredMode;
 using home_agent::validTarget;
 using home_agent::WakePolicy;
+
 ESP8266WebServer server(80);
 WiFiUDP udp;
 WiFiManager wm;
@@ -55,13 +59,16 @@ bool buttonDown = false, buttonLatched = false;
 uint32_t buttonStart = 0;
 const char* observation = "unknown";
 const char* lastResult = "none";
+
 uint32_t pack(IPAddress ip) {
   return static_cast<uint32_t>(ip[0]) << 24 | static_cast<uint32_t>(ip[1]) << 16 |
          static_cast<uint32_t>(ip[2]) << 8 | ip[3];
 }
+
 IPAddress unpack(uint32_t ip) {
   return IPAddress(ip >> 24, ip >> 16, ip >> 8, ip);
 }
+
 bool authorized() {
   String expected = String("Bearer ") + HOME_API_TOKEN, actual = server.header("Authorization");
   if (expected.length() != actual.length()) {
@@ -73,9 +80,11 @@ bool authorized() {
   }
   return diff == 0;
 }
+
 void error(int status, const char* msg) {
   server.send(status, "application/json", String("{\"error\":\"") + msg + "\"}");
 }
+
 bool requireAuth() {
   if (authorized()) {
     return true;
@@ -83,21 +92,25 @@ bool requireAuth() {
   error(401, "unauthorized");
   return false;
 }
+
 bool localTarget(const Settings& s) {
   uint32_t own = pack(WiFi.localIP()), mask = pack(WiFi.subnetMask());
   return validTarget(s) && mask && ((own & mask) == (s.ip & mask)) && s.ip != own &&
          s.ip != (own & mask) && s.ip != ((own & mask) | ~mask) && s.ip != pack(WiFi.gatewayIP());
 }
+
 bool sendMagic() {
   if (WiFi.status() != WL_CONNECTED || !validTarget(settings)) {
     return false;
   }
+
   uint8_t packet[kPacketSize];
   magicPacket(settings.mac, packet);
   IPAddress ip = WiFi.localIP(), mask = WiFi.subnetMask(), broadcast;
   for (int i = 0; i < 4; ++i) {
     broadcast[i] = ip[i] | static_cast<uint8_t>(~mask[i]);
   }
+
   if (!udp.beginPacket(broadcast, 9)) {
     return false;
   }
@@ -106,10 +119,12 @@ bool sendMagic() {
   if (n != sizeof(packet) || !result) {
     return false;
   }
+
   hasSent = true;
   lastSent = millis();
   return true;
 }
+
 // ARP is used only as an identity check, never as proof of current reachability.
 int macIdentity(IPAddress ip) {
   ip4_addr_t addr;
@@ -129,6 +144,7 @@ int macIdentity(IPAddress ip) {
   }
   return 0;
 }
+
 bool tcpProbe(IPAddress ip, uint16_t port) {
   if (!port) {
     return false;
@@ -139,6 +155,7 @@ bool tcpProbe(IPAddress ip, uint16_t port) {
   c.stop();
   return ok;
 }
+
 Observation probe() {
   if (!localTarget(settings)) {
     observation = "invalid_target";
@@ -149,10 +166,12 @@ Observation probe() {
   if (!online && settings.alternate != settings.port) {
     online = tcpProbe(ip, settings.alternate);
   }
+
   if (WiFi.status() != WL_CONNECTED) {
     observation = "unknown";
     return Observation::Unknown;
   }
+
   int identity = macIdentity(ip);
   if (identity < 0) {
     observation = "identity_mismatch";
@@ -165,13 +184,16 @@ Observation probe() {
   observation = "unreachable";
   return Observation::Unreachable;
 }
+
 void health() {
   if (!requireAuth()) {
     return;
   }
+
   char mac[18];
   snprintf(mac, sizeof(mac), "%02X:%02X:%02X:%02X:%02X:%02X", settings.mac[0], settings.mac[1],
            settings.mac[2], settings.mac[3], settings.mac[4], settings.mac[5]);
+
   String body =
       String(
           "{\"agent\":\"home-agent\",\"version\":\"0.3.0\",\"online\":true,\"pc_observation\":\"") +
@@ -186,8 +208,10 @@ void health() {
       "\",\"port\":" + String(settings.port) + ",\"alternate_port\":" + String(settings.alternate) +
       ",\"rssi\":" + String(WiFi.RSSI()) + ",\"free_heap\":" + String(ESP.getFreeHeap()) +
       ",\"uptime_ms\":" + String(millis()) + "}";
+
   server.send(200, "application/json", body);
 }
+
 bool apply(Settings next, bool emergency = false) {
   if (!validTarget(next)) {
     error(400, "invalid_target");
@@ -208,11 +232,13 @@ bool apply(Settings next, bool emergency = false) {
     configWritten = true;
     lastWrite = millis();
   }
+
   settings = next;
   storageFault = false;
   monitorValid = true;
   return true;
 }
+
 void wake() {
   if (!requireAuth()) {
     return;
@@ -229,6 +255,7 @@ void wake() {
   lastResult = "manual_packet_sent";
   server.send(202, "application/json", "{\"status\":\"packet_sent\",\"boot_confirmed\":false}");
 }
+
 void mode() {
   if (!requireAuth()) {
     return;
@@ -243,6 +270,7 @@ void mode() {
     error(409, "invalid_monitor");
     return;
   }
+
   Settings next = settings;
   next.automatic = automatic;
   if (!automatic) {
@@ -254,10 +282,12 @@ void mode() {
   policy.setAuto(automatic);
   health();
 }
+
 bool parsePort(String s, uint16_t& out, bool optional) {
   if (!s.length() || s.length() > 5) {
     return false;
   }
+
   uint32_t v = 0;
   for (size_t i = 0; i < s.length(); ++i) {
     if (s[i] < '0' || s[i] > '9') {
@@ -271,6 +301,7 @@ bool parsePort(String s, uint16_t& out, bool optional) {
   out = v;
   return true;
 }
+
 void configure() {
   if (!requireAuth()) {
     return;
@@ -279,6 +310,7 @@ void configure() {
     error(409, "switch_to_manual_first");
     return;
   }
+
   Settings next = settings;
   next.automatic = 0;
   IPAddress ip;
@@ -288,6 +320,7 @@ void configure() {
     error(400, "invalid_configuration");
     return;
   }
+
   next.ip = pack(ip);
   if (!localTarget(next)) {
     error(400, "target_not_on_local_subnet");
@@ -296,10 +329,12 @@ void configure() {
   if (!apply(next)) {
     return;
   }
+
   policy.reset();
   observation = "unknown";
   health();
 }
+
 void startStation() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -311,6 +346,7 @@ void startStation() {
   }
   lastReconnect = millis();
 }
+
 void openPortal() {
   if (serving) {
     server.stop();
@@ -328,6 +364,7 @@ void openPortal() {
   wm.startConfigPortal(name.c_str(), HOME_SETUP_PASSWORD);
   portal = wm.getConfigPortalActive();
 }
+
 void checkSetupButton(uint32_t now) {
   if (strlen(HOME_WIFI_SSID)) {
     return;
@@ -348,6 +385,7 @@ void checkSetupButton(uint32_t now) {
     buttonLatched = false;
   }
 }
+
 void setup() {
   Serial.begin(115200);
   delay(100);
@@ -360,7 +398,9 @@ void setup() {
   for (size_t i = 6; i < sizeof(p); ++i) {
     ok &= p[i] == m[(i - 6) % 6];
   }
+
   Serial.println(ok ? "SELFTEST WOL PASS" : "SELFTEST WOL FAIL");
+
   configured = ok && strlen(HOME_API_TOKEN) >= 32 &&
                strcmp(HOME_API_TOKEN, "REPLACE_WITH_RANDOM_32_CHAR_TOKEN") &&
                strlen(HOME_SETUP_PASSWORD) >= 8 && strlen(HOME_SETUP_PASSWORD) <= 63 &&
@@ -369,6 +409,7 @@ void setup() {
     Serial.println("Invalid API/setup credentials; disabled.");
     return;
   }
+
   pinMode(0, INPUT_PULLUP);
   bool mounted = store.begin();
   if (!mounted || !store.load(settings)) {
@@ -391,6 +432,7 @@ void setup() {
       storageFault = true;
     }
   }
+
   monitorValid = validTarget(settings);
   policy.setAuto(mounted && !storageFault && store.persisted() && monitorValid &&
                  settings.automatic);
@@ -398,6 +440,7 @@ void setup() {
     LittleFS.remove("/ota.pending");
     ota.begin();
   }
+
   wm.setDebugOutput(false);
   wm.setConfigPortalBlocking(false);
   wm.setConfigPortalTimeout(300);
@@ -407,6 +450,7 @@ void setup() {
   } else {
     startStation();
   }
+
   server.collectHeaders("Authorization");
   server.on("/health", HTTP_GET, health);
   server.on("/diagnostics", HTTP_GET, health);
@@ -437,6 +481,7 @@ void setup() {
       [] { ota.upload(server.upload(), authorized(), store.ready()); });
   server.onNotFound([]() { error(404, "not_found"); });
 }
+
 void loop() {
   if (!configured) {
     delay(100);
@@ -444,6 +489,7 @@ void loop() {
   }
   uint32_t now = millis();
   checkSetupButton(now);
+
   if (portal) {
     wm.process();
     if (wm.getConfigPortalActive() && static_cast<uint32_t>(now - portalStart) >= 300000) {
@@ -456,6 +502,7 @@ void loop() {
     }
     startStation();
   }
+
   if (WiFi.status() != WL_CONNECTED) {
     if (serving) {
       server.stop();
@@ -474,6 +521,7 @@ void loop() {
     delay(20);
     return;
   }
+
   if (!serving) {
     server.begin();
     serving = true;
@@ -482,6 +530,7 @@ void loop() {
     Serial.print("Home Agent IP: ");
     Serial.println(WiFi.localIP());
   }
+
   server.handleClient();
   now = millis();
   if (monitorValid && static_cast<uint32_t>(now - lastProbe) >= 15000) {

@@ -18,3 +18,10 @@ __pycache__/
 
 .venv/
 .ruff_cache/
+
+# Coverage artifacts
+.coverage
+.coverage.*
+*.gcda
+*.gcno
+*.gcov

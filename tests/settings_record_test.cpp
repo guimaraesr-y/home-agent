@@ -5,6 +5,7 @@ using home_agent::sameConfig;
 using home_agent::seal;
 using home_agent::Settings;
 using home_agent::valid;
+
 int main() {
   Settings a, b;
   assert(newest(a, b) == -1);
