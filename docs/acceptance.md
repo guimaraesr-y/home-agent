@@ -9,7 +9,20 @@
 - [x] Local CLI integration against loopback mock HTTP server: authorization, POST, multipart and redirect refusal.
 - [x] RSA signature format and tampered payload rejection using OpenSSL.
 - [ ] GitHub Actions run successfully in hosted environment (check latest status).
-- [ ] Physical tests below. No physical validation claimed for 0.3.0.
+- [x] Physical API/USB/OTA integration suite (11 checks; see review-0.3.0.md).
+- [x] Extended wake recovery tests and hardware runner unit tests.
+- [ ] Remaining physical fault-injection and PC boot tests below.
+
+## Physical evidence (0.3.0, 2026-12-14)
+- [x] 4 MB backup, verified USB flash, serial selftest and saved Wi-Fi migration.
+- [x] Missing/wrong token rejection, invalid mode/config rejection and auto-mode configuration guard.
+- [x] Manual/auto mode and changed configuration retained after serial reset, with Wi-Fi reconnection.
+- [x] Manual wake request returns packet_sent; immediate repeat returns 429.
+- [x] OTA rejects wrong token, unsigned, truncated and tampered images without reboot.
+- [x] Valid signed OTA installed; reboot, same network, retained target and persisted automatic mode confirmed.
+- [ ] Capture 0.3.0 UDP on the wire; prior firmware packet capture and user-confirmed shutdown wake succeeded.
+- [ ] Physical power removal (not only serial reset), delayed router recovery, wrong MAC, wrong-key OTA and interrupted upload.
+- [ ] Actual sleep/shutdown wake on 0.3.0 with independent power and a person present.
 
 ## Hardware bench sequence
 1. Connect ESP USB, confirm chip ID/4 MB and preserve flash backup. Flash signed-capable firmware without full erase; confirm serial selftest.
@@ -22,4 +35,4 @@
 8. With ESP independently powered and physical recovery available, test manual and automatic wake from sleep and shutdown separately. Disable Windows Fast Startup if needed. Do not shut down a remotely accessed PC without explicit coordination.
 
 ## Launch gate
-Do not rely on unattended recovery until the physical cases above pass. Internet remote control is not part of this version.
+The USB/OTA integration gate passed. Do not rely on unattended recovery until the remaining physical fault-injection and boot cases pass. Internet remote control is not part of this version.

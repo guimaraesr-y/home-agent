@@ -13,7 +13,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
 
-def request(ip, token, route, data=None, content_type=None, *, port=80):
+def request(ip, token, route, data=None, content_type=None, *, port=80, timeout=90):
     # Accept numeric IPv4 LAN destinations only; never forward credentials via proxies/redirects.
     address = ipaddress.IPv4Address(ip)
     if not (address.is_private or address.is_link_local) or address.is_multicast or address.is_unspecified:
@@ -23,7 +23,7 @@ def request(ip, token, route, data=None, content_type=None, *, port=80):
     if content_type: headers["Content-Type"] = content_type
     if not 1 <= port <= 65535: raise ValueError("Invalid port")
     req = urllib.request.Request(f"http://{address}:{port}" + route, data=data, headers=headers)
-    with opener.open(req, timeout=90) as response:
+    with opener.open(req, timeout=timeout) as response:
         return json.load(response)
 
 def multipart(binary):
