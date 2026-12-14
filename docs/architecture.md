@@ -1,13 +1,20 @@
 # Architecture / roadmap
 
-## 1. Local firmware
-Wi-Fi station; local authenticated HTTP API; target MAC allowlisted by configuration; UDP directed broadcast to port 9. No arbitrary shell. Current implementation uses a local header excluded from Git. Browser provisioning via WiFiManager uses a password-protected AP with a five-minute setup window. Automatic wake is opt-in and probes a configured TCP endpoint; lack of response is only a reachability observation. Runtime mode changes persist in emulated EEPROM using a validated record. Corrupt records fail closed except erased flash, which uses the explicit build default. Flash writes only occur when necessary.
+## Local firmware 0.3.0
+- ESP8266 Arduino core 3.1.2; WiFiManager 2.0.17; 4MB/2MB LittleFS flash layout.
+- Station with capped 5â€“60 s reconnect backoff. Saved credentials avoid starting a setup portal when the router is temporarily unavailable. First setup and runtime GPIO0 long press open a password-protected, time-limited nonblocking portal. No automatic wake while disconnected or provisioning.
+- ICMP echo and up to two configurable TCP ports, with local subnet validation and ARP identity check. ARP cache alone is not proof of reachability; positive probes without matching identity or with a mismatch are unknown. Reserve DHCP addresses. MAC discovery across changing IPs is not implemented.
+- Wake policy uses unsigned elapsed-time arithmetic, three consecutive misses and three successes. Success and send failure counters have independent retry paths. At most 15 min between continued valid automatic retries; failures use 15/30/60 s backoff. No remote shell.
+- SettingsStore uses LittleFS A/B files, CRC32, wrap-safe generation, readback, and writes the inactive slot first. A partially written temp file is never loaded. One corrupt record falls back to the older valid record (which may contain a previous auto/manual choice); both invalid records fail to manual. EEPROM is read only for first migration. Filesystem is initialized only when the entire configured region is erased; recovery from unknown/nonempty damaged FS requires physical backup and deliberate recovery. No periodic flash writes.
+- Bearer-authenticated local HTTP API; no TLS. POST /config requires manual and a same-subnet target. GET /diagnostics includes status and resource usage, never tokens or Wi-Fi passwords.
+- OTA stages a bounded multipart firmware file in LittleFS, verifies RSA/SHA-256 using the core Updater, and reboots only after verification. Requires a compiled trust anchor, authentication, filesystem and sufficient space. No filesystem update route, no anti-rollback or health-based firmware rollback. A complete verified update may still fail to boot; USB recovery is required.
+- Monitor and HTTP run cooperatively. ICMP/TCP checks and firmware writes are bounded but synchronous; OTA can temporarily delay monitoring.
 
-## 2. Remote control
-Cloudflare Worker HTTP API and per-device Durable Object for serialized command state. ESP initiates outbound HTTPS with certificate validation and separate device credentials. Poll interval initially 15 seconds, backoff and jitter on errors; tune after measuring quotas. Commands include unique IDs, expiry, action allowlist, acknowledgement and bounded retries. Treat packet_sent and boot_confirmed separately. Device token revocation, operator authentication and audit logs. No deployment yet.
+## Remote control (planned)
+Cloudflare Worker and per-device Durable Object for serialized command state; outbound HTTPS with certificate validation, individual credentials, unique IDs, expiry, allowlist, acknowledgement, bounded retries and audit. Distinguish packet_sent from boot_confirmed. No deployment.
 
-## 3. Clients
-Dashboard and CLI, then authenticated MCP tools agent_status, pc_wake, pc_status. Integrate existing desktop agent readiness independently of WOL. OTA only after signed image verification and flash layout confirmation.
+## Clients (planned)
+Dashboard, authenticated MCP tools and Desktop Agent integration. Local CLI already implemented.
 
-## 4. Hardware
-ESP8266 is a microcontroller, not Linux. No arbitrary programs; add compiled capabilities. External USB power and stable 2.4 GHz network. Confirm board/flash before uploading. Avoid recording secrets in the repository.
+## Hardware
+Independent power, 2.4GHz and wired Ethernet for the PC. BIOS Wake-on-LAN and Windows energy settings must support waking from the desired state. ESP is a microcontroller, not Linux.
