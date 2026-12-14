@@ -92,14 +92,14 @@ A versão **0.3.0** passou nos testes de integração física USB/OTA, persistê
 | Integração física do ESP | 11 verificações aprovadas |
 | OTA assinada e rejeição de imagens inválidas | Validada |
 | Recuperação de energia do ESP | Validada |
-| CI hospedado | Qualidade, testes de host e compilação do firmware aprovados no PR #5 |
+| CI hospedado | Qualidade, testes de host e compilação do firmware aprovados no PR #6 |
 | Controle pela internet / Cloudflare / MCP | Planejado |
 
 ## Estrutura
 
 ```text
 home-agent/
-├── firmware/home_agent/   Firmware Arduino e módulos C++
+├── firmware/home_agent/   Sketch Arduino, configuração e src/ por responsabilidade
 ├── tools/                 CLI, assinatura, qualidade e testes físicos
 ├── tests/                 Testes C++ e Python
 ├── docs/                  Guias, arquitetura e evidências

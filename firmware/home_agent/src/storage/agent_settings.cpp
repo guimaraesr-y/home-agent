@@ -1,10 +1,10 @@
-#include "agent.h"
+#include "../core/agent.h"
 
 #include <EEPROM.h>
 
-#include "agent_config.h"
+#include "../config/agent_config.h"
 #include "mode_record.h"
-#include "wol.h"
+#include "../wake/wol.h"
 
 namespace home_agent {
 

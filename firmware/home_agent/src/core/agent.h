@@ -6,10 +6,10 @@
 #include <WiFiUdp.h>
 #include <WiFiManager.h>
 
-#include "icmp_probe.h"
-#include "ota.h"
-#include "settings_store.h"
-#include "wake_policy.h"
+#include "../monitor/icmp_probe.h"
+#include "../ota/ota.h"
+#include "../storage/settings_store.h"
+#include "../wake/wake_policy.h"
 
 namespace home_agent {
 

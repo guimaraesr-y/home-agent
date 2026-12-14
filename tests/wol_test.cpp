@@ -1,4 +1,4 @@
-#include "../firmware/home_agent/wol.h"
+#include "../firmware/home_agent/src/wake/wol.h"
 #include <cassert>
 #include <cstring>
 

@@ -1,6 +1,6 @@
 #define HOME_AGENT_HOST_TEST 1
 #define HOME_OTA_PUBLIC_KEY "test-only-fake-key"
-#include "../firmware/home_agent/ota.h"
+#include "../firmware/home_agent/src/ota/ota.h"
 #include <cassert>
 
 using home_agent::Ota;

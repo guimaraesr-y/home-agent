@@ -1,4 +1,4 @@
-#include "../firmware/home_agent/icmp_probe.h"
+#include "../firmware/home_agent/src/monitor/icmp_probe.h"
 #include <cassert>
 
 void checkClean() {

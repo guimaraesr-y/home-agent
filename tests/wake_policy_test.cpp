@@ -1,4 +1,4 @@
-#include "../firmware/home_agent/wake_policy.h"
+#include "../firmware/home_agent/src/wake/wake_policy.h"
 #include <cassert>
 using home_agent::Observation;
 using home_agent::WakePolicy;

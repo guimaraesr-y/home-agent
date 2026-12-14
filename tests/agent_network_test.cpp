@@ -1,5 +1,5 @@
 #define HOME_AGENT_HOST_TEST
-#include "../firmware/home_agent/agent_network.cpp"  // NOLINT(build/include): single-TU SDK fakes
+#include "../firmware/home_agent/src/network/agent_network.cpp"  // NOLINT(build/include): single-TU SDK fakes
 #include <cassert>
 
 namespace home_agent {

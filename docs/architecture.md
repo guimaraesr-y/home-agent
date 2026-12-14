@@ -2,23 +2,27 @@
 
 ## Firmware modules
 
-The Arduino sketch is only an entry point. The Agent instance owns the SDK
-objects and runtime state. Each translation unit implements a single
-responsibility, without exposing mutable global state to other modules.
+The sketch root contains the Arduino entry point and the user-facing configuration
+headers. All implementation files live in src/, which Arduino CLI compiles
+recursively. The Agent instance owns the SDK objects and runtime state.
 
-| File | Responsibility |
+| Directory | Responsibility |
 | --- | --- |
 | home_agent.ino | Arduino setup/loop delegation |
-| agent.h / agent.cpp | Runtime ownership, initialization and cooperative scheduling |
-| agent_config.h | Compile-time configuration and safe defaults |
-| agent_network.cpp | Wi-Fi, provisioning, setup button and service lifecycle |
-| agent_monitor.cpp | ICMP/TCP, ARP identity, broadcast and automatic wake |
-| agent_settings.cpp | Persistent settings, migration and write coordination |
-| agent_http.cpp | Local API, authorization, diagnostics and OTA routes |
+| src/core/ | Agent ownership, initialization and cooperative scheduling |
+| src/config/ | Compile-time configuration and safe defaults |
+| src/api/ | Local HTTP API, authorization, diagnostics and OTA routes |
+| src/network/ | Wi-Fi, provisioning, setup button and connection lifecycle |
+| src/monitor/ | PC availability probes, ICMP/TCP and ARP identity |
+| src/storage/ | Persistent settings, migration, CRC and redundant records |
+| src/wake/ | Wake-on-LAN packet and recovery policy |
+| src/ota/ | Authenticated signed firmware staging and update |
 
-Protocol, policy, storage and OTA primitives remain in the independently
-host-tested headers. The firmware compile validates all translation units.
-See [coverage](coverage.md) for the difference between host and SDK coverage.
+The private config.local.h and ota_public.local.h stay at the sketch root;
+existing device configuration, signing commands and flash layout do not change.
+Protocol, policy, storage and OTA primitives remain independently host-tested.
+The firmware compile validates all translation units. See [coverage](coverage.md)
+for the difference between host and SDK coverage.
 
 ## Local firmware 0.3.0
 - ESP8266 Arduino core 3.1.2; WiFiManager 2.0.17; 4MB/2MB LittleFS flash layout.

@@ -82,3 +82,7 @@ Esse teste reinicia o ESP e altera temporariamente configurações, valida a OTA
 O workflow do GitHub Actions verifica qualidade, executa testes de host e compila o firmware com e sem suporte OTA, usando as versões fixadas. Os jobs hospedados de qualidade, host e firmware passaram no PR #3. As evidências locais e a cobertura instrumentada são registradas separadamente.
 
 Consulte [checklist físico](acceptance.md) e [relatório da versão](review-0.3.0.md).
+
+## Layout do firmware
+
+Os arquivos de implementação ficam em `firmware/home_agent/src/`, agrupados por responsabilidade. O Arduino CLI compila recursivamente essa pasta; mantenha o sketch de entrada e os headers de configuração locais na raiz do sketch. Atualize o inventário de cobertura em `tools/coverage_check.py` ao adicionar ou mover código C/C++. Veja [arquitetura](architecture.md).

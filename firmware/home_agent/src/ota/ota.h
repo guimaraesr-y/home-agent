@@ -5,8 +5,8 @@
 #include <Updater.h>
 #include <BearSSLHelpers.h>
 
-#if !defined(HOME_AGENT_HOST_TEST) && __has_include("ota_public.local.h")
-#include "ota_public.local.h"
+#if !defined(HOME_AGENT_HOST_TEST) && __has_include("../../ota_public.local.h")
+#include "../../ota_public.local.h"
 #endif
 
 namespace home_agent {

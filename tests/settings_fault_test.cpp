@@ -1,4 +1,4 @@
-#include "../firmware/home_agent/settings_store.h"
+#include "../firmware/home_agent/src/storage/settings_store.h"
 #include <cassert>
 using home_agent::Settings;
 using home_agent::SettingsStore;

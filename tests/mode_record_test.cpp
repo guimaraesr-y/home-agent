@@ -1,4 +1,4 @@
-#include "../firmware/home_agent/mode_record.h"
+#include "../firmware/home_agent/src/storage/mode_record.h"
 #include <cassert>
 
 int main() {
