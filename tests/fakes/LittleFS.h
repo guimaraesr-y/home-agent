@@ -60,8 +60,6 @@ struct FakeFS {
   bool failWrite = false, failRename = false, failRemove = false;
   unsigned writes = 0, formats = 0;
   bool failMount = false, failFormat = false, failOpenRead = false, failOpenWrite = false;
-  bool shortRead = false;
-  bool failReadAfterRename = false;
 
   void setConfig(LittleFSConfig) {}
 
@@ -100,11 +98,6 @@ struct FakeFS {
 
     files[to] = files[from];
     files.erase(from);
-
-    if (failReadAfterRename) {
-      failOpenRead = true;
-    }
-
     return true;
   }
 
@@ -135,10 +128,6 @@ inline size_t File::size() const {
 inline size_t File::read(uint8_t* d, size_t n) {
   if (n > size()) {
     n = size();
-  }
-
-  if (fs->shortRead && n > 0) {
-    --n;
   }
 
   memcpy(d, fs->files[path].data(), n);

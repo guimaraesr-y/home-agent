@@ -20,10 +20,6 @@ class Agent {
   void loop();
 
  private:
-#ifdef HOME_AGENT_HOST_TEST
-  friend struct AgentNetworkTest;
-#endif
-
   // Boot and persistence.
   bool selfTest();
   void loadSettings();
@@ -33,7 +29,7 @@ class Agent {
   void startStation();
   void openPortal();
   void checkSetupButton(uint32_t now);
-  bool serviceNetwork();
+  bool serviceNetwork(uint32_t now);
   void stopServices();
 
   // PC monitoring and Wake-on-LAN.

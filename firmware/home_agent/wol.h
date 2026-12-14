@@ -28,7 +28,6 @@ inline bool parseMac(const char* text, uint8_t (&mac)[6]) {
     return false;
   }
 
-  uint8_t parsed[6] = {};
   bool nonzero = false;
 
   for (size_t i = 0; i < 6; ++i) {
@@ -48,23 +47,15 @@ inline bool parseMac(const char* text, uint8_t (&mac)[6]) {
       return false;
     }
 
-    parsed[i] = static_cast<uint8_t>(hi * 16 + lo);
-    nonzero = nonzero || parsed[i] != 0;
+    mac[i] = static_cast<uint8_t>(hi * 16 + lo);
+    nonzero = nonzero || mac[i] != 0;
 
     if (i < 5 && *text++ != ':') {
       return false;
     }
   }
 
-  if (*text != '\0' || !nonzero || (parsed[0] & 1)) {
-    return false;
-  }
-
-  for (size_t i = 0; i < 6; ++i) {
-    mac[i] = parsed[i];
-  }
-
-  return true;
+  return *text == '\0' && nonzero && !(mac[0] & 1);
 }
 
 inline void magicPacket(const uint8_t (&mac)[6], uint8_t (&packet)[kPacketSize]) {

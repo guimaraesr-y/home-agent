@@ -24,10 +24,10 @@ O runner usa objetos e dados de cobertura novos a cada execução. Ele verifica 
 
 | Métrica | Resultado |
 | --- | --- |
-| Suítes C++ | 12 aprovadas |
-| Linhas C++ | 431/431 (100%) |
-| Funções C++ | 54/54 (100%) |
-| Branches C++ | 422/468 (90,2%) |
+| Suítes C++ | 11 aprovadas |
+| Linhas C++ | 328/328 (100%) |
+| Funções C++ | 40/40 (100%) |
+| Branches C++ | 338/379 (89,2%) |
 | Python | 95% combinada (384 instruções e 98 branches medidos) |
 
 Antes desta revisão, o Python tinha 28% de cobertura combinada com os oito testes existentes. Os novos testes de CLI e simulação da bancada elevam a cobertura sem acessar o dispositivo. As métricas C++ podem variar conforme a versão do compilador; o escopo e os limites continuam os mesmos.
@@ -39,7 +39,6 @@ Antes desta revisão, o Python tinha 28% de cobertura combinada com os oito test
 - Registros persistentes, CRC, gerações e migração de modo.
 - Armazenamento redundante com falhas de montagem, leitura, escrita, formatação, renomeação e recuperação.
 - OTA: autenticação, upload parcial, duplicado, limite de tamanho, aborto, falhas do updater e limpeza.
-- Rede do agente: reconex?o, backoff, portal de configura??o, prazos e rollover de rel?gio.
 - ICMP: resposta válida, resposta inválida, timeout, falhas de alocação/envio e liberação de recursos.
 - Python: CLI, autenticação, validação de destino, assinatura, ferramentas de qualidade e cenários de integração simulados.
 

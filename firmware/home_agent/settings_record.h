@@ -49,12 +49,6 @@ inline bool validTarget(const Settings& s) {
          s.reserved == 0;
 }
 
-// The configured target must belong to the currently connected LAN.
-inline bool validLocalTarget(const Settings& s, uint32_t own, uint32_t mask, uint32_t gateway) {
-  return validTarget(s) && mask && ((own & mask) == (s.ip & mask)) && s.ip != own &&
-         s.ip != (own & mask) && s.ip != ((own & mask) | ~mask) && s.ip != gateway;
-}
-
 inline void seal(Settings& s) {
   s.crc = crc32(&s, offsetof(Settings, crc));
 }

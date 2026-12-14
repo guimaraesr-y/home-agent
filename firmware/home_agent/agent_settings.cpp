@@ -12,31 +12,24 @@ void Agent::loadSettings() {
   bool mounted = store.begin();
 
   if (!mounted || !store.load(settings)) {
-    // An unreadable record is not the same as a corrupt or missing record.
-    // Do not overwrite saved settings with compiled defaults after a transient I/O error.
-    storageFault = store.uncertain();
     IPAddress ip;
 
     if (ip.fromString(HOME_TARGET_IP)) {
       settings.ip = pack(ip);
     }
 
-    if (!parseMac(HOME_TARGET_MAC, settings.mac)) {
-      memset(settings.mac, 0, sizeof(settings.mac));
-    }
-
+    parseMac(HOME_TARGET_MAC, settings.mac);
     settings.port = HOME_TARGET_PORT;
     settings.alternate = HOME_TARGET_ALT_PORT;
     EEPROM.begin(sizeof(uint32_t));
     uint32_t raw = 0;
     EEPROM.get(0, raw);
     // Never resurrect a legacy auto setting if new records exist but are corrupted.
-    settings.automatic =
-        (!storageFault && !store.hasRecords() &&
-         (decodeMode(raw) == StoredMode::Auto || (raw == 0xffffffffu && HOME_AUTO_DEFAULT)))
-            ? 1
-            : 0;
-    if (mounted && !storageFault && validTarget(settings) && !store.save(settings)) {
+    settings.automatic = (!store.hasRecords() && (decodeMode(raw) == StoredMode::Auto ||
+                                                  (raw == 0xffffffffu && HOME_AUTO_DEFAULT)))
+                             ? 1
+                             : 0;
+    if (mounted && validTarget(settings) && !store.save(settings)) {
       storageFault = true;
     }
   }

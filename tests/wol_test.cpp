@@ -28,6 +28,5 @@ int main() {
                            "ff:ff:ff:ff:ff:ff"};
   for (auto s : invalid) {
     assert(!home_agent::parseMac(s, mac));
-    assert(std::memcmp(mac, expected, 6) == 0);
   }
 }

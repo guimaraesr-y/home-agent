@@ -9,9 +9,7 @@
 - [x] Local CLI integration against loopback mock HTTP server: authorization, POST, multipart and redirect refusal.
 - [x] RSA signature format and tampered payload rejection using OpenSSL.
 - [x] GitHub Actions quality, host and firmware jobs passed on PR #3.
-- [x] Host coverage measured for seven core C++ headers, the Agent network module and Python tooling; see coverage.md.
-- [x] Regression tests for transient read errors, ambiguous committed writes, invalid MAC parsing, local subnet validation and Wi-Fi timing (SDK fakes).
-- [ ] Physical validation of the refactored and corrected firmware candidate; current device still runs the previously validated build.
+- [x] Host coverage measured for seven C++ modules and Python tooling; see coverage.md.
 - [x] Physical API/USB/OTA integration suite (11 checks; see review-0.3.0.md).
 - [x] Extended wake recovery tests and hardware runner unit tests.
 - [ ] Remaining physical fault-injection and PC boot tests below.

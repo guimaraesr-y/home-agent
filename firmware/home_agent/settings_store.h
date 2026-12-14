@@ -9,10 +9,6 @@ namespace home_agent {
 class SettingsStore {
  public:
   bool begin() {
-    ready_ = false;
-    active_ = -1;
-    needsReload_ = true;
-
     LittleFSConfig cfg;
     cfg.setAutoFormat(false);
     LittleFS.setConfig(cfg);
@@ -51,22 +47,24 @@ class SettingsStore {
   }
 
   bool load(Settings& out) {
-    if (!ready_ || !refresh() || active_ < 0) {
+    Settings a;
+    Settings b;
+    a.magic = b.magic = 0;
+    read(0, a);
+    read(1, b);
+    active_ = newest(a, b);
+
+    if (active_ < 0) {
       return false;
     }
 
-    out = current_;
+    out = active_ == 0 ? a : b;
+    current_ = out;
     return true;
   }
 
   bool save(Settings next) {
     if (!ready_ || !validTarget(next)) {
-      return false;
-    }
-
-    // A failed rename/readback may have committed a newer record on disk.
-    // Reconcile both slots before any further write or no-op acknowledgement.
-    if (needsReload_ && !refresh()) {
       return false;
     }
 
@@ -95,9 +93,6 @@ class SettingsStore {
       return false;
     }
     // Only overwrite the inactive slot. The active copy remains untouched.
-    // From here on, the durable state is uncertain until verified.
-    needsReload_ = true;
-
     if (LittleFS.exists(path) && !LittleFS.remove(path)) {
       return false;
     }
@@ -108,13 +103,12 @@ class SettingsStore {
 
     Settings check;
 
-    if (read(slot, check) != ReadResult::Valid || memcmp(&next, &check, sizeof(next))) {
+    if (!read(slot, check) || !valid(check) || memcmp(&next, &check, sizeof(next))) {
       return false;
     }
 
     current_ = check;
     active_ = slot;
-    needsReload_ = false;
     return true;
   }
 
@@ -126,79 +120,22 @@ class SettingsStore {
     return ready_;
   }
 
-  bool uncertain() const {
-    return ready_ && needsReload_;
-  }
-
   bool persisted() const {
-    return ready_ && !needsReload_ && active_ >= 0;
+    return active_ >= 0;
   }
 
  private:
-  enum class ReadResult {
-    Missing,
-    Invalid,
-    IoError,
-    Valid
-  };
+  bool read(int slot, Settings& s) {
+    File f = LittleFS.open(slot == 0 ? "/settings.a" : "/settings.b", "r");
 
-  ReadResult read(int slot, Settings& s) {
-    const char* path = slot == 0 ? "/settings.a" : "/settings.b";
-
-    if (!LittleFS.exists(path)) {
-      return ReadResult::Missing;
-    }
-
-    File f = LittleFS.open(path, "r");
-
-    if (!f) {
-      return ReadResult::IoError;
-    }
-
-    if (f.size() != sizeof(s)) {
-      return ReadResult::Invalid;
-    }
-
-    Settings candidate;
-
-    if (f.read(reinterpret_cast<uint8_t*>(&candidate), sizeof(candidate)) != sizeof(candidate)) {
-      return ReadResult::IoError;
-    }
-
-    if (!valid(candidate)) {
-      return ReadResult::Invalid;
-    }
-
-    s = candidate;
-    return ReadResult::Valid;
-  }
-
-  bool refresh() {
-    Settings a;
-    Settings b;
-    a.magic = b.magic = 0;
-
-    const ReadResult first = read(0, a);
-    const ReadResult second = read(1, b);
-
-    // Do not silently fall back to an older auto/manual setting on I/O errors.
-    if (first == ReadResult::IoError || second == ReadResult::IoError) {
-      needsReload_ = true;
+    if (!f || f.size() != sizeof(s)) {
       return false;
     }
 
-    active_ = newest(a, b);
-
-    if (active_ >= 0) {
-      current_ = active_ == 0 ? a : b;
-    }
-
-    needsReload_ = false;
-    return true;
+    return f.read(reinterpret_cast<uint8_t*>(&s), sizeof(s)) == sizeof(s);
   }
 
   bool ready_ = false;
-  bool needsReload_ = true;
   int active_ = -1;
   Settings current_;
 };

@@ -47,8 +47,6 @@ A ausência de resposta não comprova que o PC está desligado. Desabilite o mod
 
 Consulte os campos `mode_persisted`, `storage_ready`, `pc_observation`, `state`, `attempts`, `send_failures`, `retry_ms`, `ota_enabled`, `rssi` e `free_heap`.
 
-O envio manual também exige que o alvo pertença à sub-rede atual. Um alvo incompatível retorna 409.
-
-O armazenamento usa dois registros LittleFS com CRC e geração. A migração lê a EEPROM legada somente se não houver registros novos. Nunca formata automaticamente uma partição desconhecida não vazia. Em caso de erro de escrita, o modo automático é desativado em RAM e a API retorna 503; a configuração anterior pode continuar gravada. Após uma gravação incerta, ambos os registros são relidos antes de confirmar outra alteração. Erros de leitura suspendem a persistência e o modo automático, sem sobrescrever os registros com valores padrão. Confirme a persistência antes de reiniciar. Se o armazenamento não montar, storage_ready=false e modo automático desativado.
+O armazenamento usa dois registros LittleFS com CRC e geração. A migração lê a EEPROM legada somente se não houver registros novos. Nunca formata automaticamente uma partição desconhecida não vazia. Em caso de erro de escrita, o modo automático é desativado em RAM e a API retorna 503; a configuração anterior pode continuar gravada. Confirme a persistência antes de reiniciar. Se o armazenamento não montar, storage_ready=false e modo automático desativado.
 
 Para atualizar o firmware, consulte [OTA assinada](ota.md). Não encaminhe portas do roteador.
