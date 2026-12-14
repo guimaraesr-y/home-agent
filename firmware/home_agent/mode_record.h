@@ -7,8 +7,12 @@ inline uint32_t encodeMode(bool automatic) {
   return automatic ? 0x484101feu : 0x484100ffu;
 }
 inline StoredMode decodeMode(uint32_t value) {
-  if (value == encodeMode(true)) return StoredMode::Auto;
-  if (value == encodeMode(false)) return StoredMode::Manual;
+  if (value == encodeMode(true)) {
+    return StoredMode::Auto;
+  }
+  if (value == encodeMode(false)) {
+    return StoredMode::Manual;
+  }
   return StoredMode::Invalid;
 }
-}
+}  // namespace home_agent
