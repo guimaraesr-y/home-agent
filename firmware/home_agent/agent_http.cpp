@@ -67,6 +67,11 @@ void Agent::wake() {
     return;
   }
 
+  if (!localTarget(settings)) {
+    error(409, "invalid_monitor");
+    return;
+  }
+
   if (hasSent && static_cast<uint32_t>(millis() - lastSent) < 3000) {
     error(429, "rate_limited");
     return;
