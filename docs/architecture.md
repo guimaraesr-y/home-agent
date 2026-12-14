@@ -16,6 +16,7 @@ recursively. The Agent instance owns the SDK objects and runtime state.
 | src/monitor/ | PC availability probes, ICMP/TCP and ARP identity |
 | src/storage/ | Persistent settings, migration, CRC and redundant records |
 | src/wake/ | Wake-on-LAN packet and recovery policy |
+| src/cloud/ | Optional outbound HTTPS telemetry and retry policy |
 | src/ota/ | Authenticated signed firmware staging and update |
 
 The private config.local.h and ota_public.local.h stay at the sketch root;

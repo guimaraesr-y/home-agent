@@ -76,6 +76,7 @@ Substitua `IP_ESP` pelo endereço do dispositivo. O CLI solicita o token quando 
 | [Atualização OTA](docs/ota.md) | Chaves, assinatura, atualização e recuperação. |
 | [Desenvolvimento](docs/development.md) | uv, lint, formatação, testes e CI. |
 | [Arquitetura](docs/architecture.md) | Componentes, armazenamento e próximos passos. |
+| [Painel e monitoramento](docs/cloud.md) | PWA, API, sondagem LAN e integração Cloudflare (candidato). |
 | [Cobertura](docs/coverage.md) | Métricas, limites e execução instrumentada. |
 | [Validação](docs/acceptance.md) | Checklist físico e critérios de aceite. |
 | [Relatório 0.3.0](docs/review-0.3.0.md) | Evidências dos testes e limitações conhecidas. |
@@ -93,7 +94,7 @@ A versão **0.3.0** passou nos testes de integração física USB/OTA, persistê
 | OTA assinada e rejeição de imagens inválidas | Validada |
 | Recuperação de energia do ESP | Validada |
 | CI hospedado | Qualidade, testes de host e compilação do firmware aprovados no PR #6 |
-| Controle pela internet / Cloudflare / MCP | Planejado |
+| Painel e monitoramento Cloudflare | Candidato implementado; deploy e validação física pendentes |
 
 ## Estrutura
 

@@ -27,6 +27,10 @@ void Agent::stopServices() {
   }
 
   serving = false;
+
+  if (strcmp(cloudStatus, "disabled")) {
+    cloudStatus = "disconnected";
+  }
 }
 
 void Agent::openPortal() {
@@ -107,6 +111,7 @@ bool Agent::serviceNetwork() {
     server.begin();
     serving = true;
     lastProbe = millis();
+    homeMonitor.reset(lastProbe);
     reconnectDelay = 5000;
     Serial.print("Home Agent IP: ");
     Serial.println(WiFi.localIP());

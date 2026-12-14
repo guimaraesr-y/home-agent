@@ -7,6 +7,8 @@
 #include <WiFiManager.h>
 
 #include "../monitor/icmp_probe.h"
+#include "../monitor/home_monitor.h"
+#include "../cloud/cloud_retry.h"
 #include "../ota/ota.h"
 #include "../storage/settings_store.h"
 #include "../wake/wake_policy.h"
@@ -45,6 +47,9 @@ class Agent {
   bool tcpProbe(IPAddress ip, uint16_t port);
   Observation probe();
   void monitor(uint32_t now);
+  void monitorHome(uint32_t now);
+  String monitoringJson();
+  void serviceCloud(uint32_t now);
 
   // Local HTTP API.
   bool authorized();
@@ -65,6 +70,10 @@ class Agent {
   Settings settings;
   Ota ota;
   IcmpProbe icmp;
+  HomeMonitor homeMonitor;
+  CloudRetry cloudRetry;
+  bool cloudClockStarted = false;
+  const char* cloudStatus = "disabled";
 
   // Runtime readiness and network state.
   bool configured = false;
