@@ -18,12 +18,11 @@ IPAddress Agent::unpack(uint32_t ip) {
 bool Agent::localTarget(const Settings& s) {
   const uint32_t own = pack(WiFi.localIP());
   const uint32_t mask = pack(WiFi.subnetMask());
-  return validTarget(s) && mask && ((own & mask) == (s.ip & mask)) && s.ip != own &&
-         s.ip != (own & mask) && s.ip != ((own & mask) | ~mask) && s.ip != pack(WiFi.gatewayIP());
+  return validLocalTarget(s, own, mask, pack(WiFi.gatewayIP()));
 }
 
 bool Agent::sendMagic() {
-  if (WiFi.status() != WL_CONNECTED || !validTarget(settings)) {
+  if (WiFi.status() != WL_CONNECTED || !localTarget(settings)) {
     return false;
   }
 

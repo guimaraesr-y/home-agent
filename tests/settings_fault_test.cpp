@@ -9,6 +9,8 @@ int main() {
   target.mac[0] = 2;
   SettingsStore notReady;
   assert(!notReady.ready() && !notReady.hasRecords() && !notReady.persisted());
+  assert(!notReady.uncertain());
+  assert(!notReady.load(target));
   assert(!notReady.save(target));
 
   LittleFS.failMount = true;
@@ -45,14 +47,34 @@ int main() {
   LittleFS.failRemove = true;
   assert(!initialized.save(target));
   LittleFS.failRemove = false;
-  LittleFS.failOpenRead = true;
+  LittleFS.failReadAfterRename = true;
   assert(!initialized.save(target));
+  assert(!initialized.persisted());
+  LittleFS.failReadAfterRename = false;
   LittleFS.failOpenRead = false;
   SettingsStore reload;
   Settings got;
   assert(reload.begin() && reload.load(got));
   // A successful rename followed by failed readback can leave a valid new record.
   assert(got.automatic == 0);
+  target.automatic = 1;
+  LittleFS.failReadAfterRename = true;
+  assert(!reload.save(target));
+  assert(!reload.persisted() && reload.uncertain());
+  target.automatic = 0;
+  assert(!reload.save(target));  // Cannot acknowledge cached manual while disk is uncertain.
+  LittleFS.failReadAfterRename = false;
+  LittleFS.failOpenRead = false;
+  assert(reload.save(target) && reload.persisted() && !reload.uncertain());
+  SettingsStore afterRetry;
+  assert(afterRetry.begin() && afterRetry.load(got) && got.automatic == 0);
+
+  LittleFS.shortRead = true;
+  assert(!afterRetry.load(got) && !afterRetry.persisted());
+  assert(!afterRetry.save(target));
+  LittleFS.shortRead = false;
+  assert(afterRetry.load(got) && afterRetry.persisted());
+
   LittleFS.files["/settings.a"].resize(3);
   LittleFS.files["/settings.b"].resize(3);
   assert(!reload.load(got));

@@ -14,6 +14,19 @@ int main() {
   a.generation = 1;
   seal(a);
   assert(valid(a));
+  const uint32_t own = 0xc0a8030a;
+  const uint32_t mask = 0xffffff00;
+  const uint32_t gateway = 0xc0a80301;
+  assert(home_agent::validLocalTarget(a, own, mask, gateway));
+  assert(!home_agent::validLocalTarget(a, own, 0, gateway));
+  Settings foreign = a;
+  const uint32_t invalidIps[] = {0, own, gateway, 0xc0a80300, 0xc0a803ff, 0xc0a80464};
+
+  for (auto ip : invalidIps) {
+    foreign.ip = ip;
+    assert(!home_agent::validLocalTarget(foreign, own, mask, gateway));
+  }
+
   assert(newest(a, b) == 0);
   b = a;
   b.generation = 2;

@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "build" / "coverage"
 CPP = REPORT / "cpp"
 CPP_SCOPE = {
+    "agent_network.cpp",
+    "agent.h",
     "icmp_probe.h",
     "mode_record.h",
     "ota.h",
@@ -25,12 +27,10 @@ CPP_SCOPE = {
 }
 # Arduino-dependent translation units are compiled by firmware CI, not host-instrumented.
 RUNTIME_SCOPE = {
-    "agent.h",
     "agent_config.h",
     "agent.cpp",
     "agent_http.cpp",
     "agent_monitor.cpp",
-    "agent_network.cpp",
     "agent_settings.cpp",
     "home_agent.ino",
     "config.example.h",

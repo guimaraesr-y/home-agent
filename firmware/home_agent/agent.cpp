@@ -60,10 +60,9 @@ void Agent::loop() {
     return;
   }
 
-  const uint32_t now = millis();
-  checkSetupButton(now);
+  checkSetupButton(millis());
 
-  if (!serviceNetwork(now)) {
+  if (!serviceNetwork()) {
     return;
   }
 

@@ -67,11 +67,12 @@ void Agent::checkSetupButton(uint32_t now) {
   }
 }
 
-bool Agent::serviceNetwork(uint32_t now) {
+bool Agent::serviceNetwork() {
   if (portal) {
     wm.process();
+    // Portal operations may advance millis(); never subtract a stale loop timestamp.
 
-    if (wm.getConfigPortalActive() && static_cast<uint32_t>(now - portalStart) >= 300000) {
+    if (wm.getConfigPortalActive() && static_cast<uint32_t>(millis() - portalStart) >= 300000) {
       wm.stopConfigPortal();
     }
 
@@ -93,7 +94,7 @@ bool Agent::serviceNetwork(uint32_t now) {
     observation = "unknown";
     policy.observe(Observation::Unknown);
 
-    if (static_cast<uint32_t>(now - lastReconnect) >= reconnectDelay) {
+    if (static_cast<uint32_t>(millis() - lastReconnect) >= reconnectDelay) {
       startStation();
       reconnectDelay = reconnectDelay >= 30000 ? 60000 : reconnectDelay * 2;
     }
