@@ -13,3 +13,6 @@
 - [x] Host tests for bounded wake policy: default manual, consecutive misses, cooldown, max retries, recovery and timer rollover.
 - [ ] Verify TCP endpoint is reachable from ESP and reserve PC IP in DHCP.
 - [ ] Validate mode changes and automatic packet transmission against a controlled unreachable endpoint before powering off the PC.
+
+- [ ] On hardware, set auto, reset ESP and confirm auto; repeat for manual and verify after power loss.
+- [ ] Confirm persistent mode updates do not erase saved Wi-Fi configuration.

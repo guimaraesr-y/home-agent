@@ -2,6 +2,8 @@
 #include <ESP8266WebServer.h>
 #include <WiFiUdp.h>
 #include <WiFiManager.h>
+#include <EEPROM.h>
+#include "mode_record.h"
 #include "wol.h"
 #include "wake_policy.h"
 #if __has_include("config.local.h")
@@ -25,6 +27,33 @@ IPAddress targetIP;
 bool configured = false, serving = false, hasSent = false, monitorValid = false;
 uint32_t lastSent = 0, lastProbe = 0;
 const char* observation = "unknown";
+bool modePersisted = false;
+bool loadMode() {
+  EEPROM.begin(sizeof(uint32_t));
+  uint32_t raw=0;
+  EEPROM.get(0,raw);
+  auto mode=home_agent::decodeMode(raw);
+  modePersisted=mode!=home_agent::StoredMode::Invalid;
+  // Blank flash can use an explicit build default; corrupt records fail closed.
+  return mode==home_agent::StoredMode::Auto ||
+    (raw==0xffffffffu && HOME_AUTO_DEFAULT);
+}
+bool saveMode(bool automatic) {
+  uint32_t raw=0, desired=home_agent::encodeMode(automatic);
+  EEPROM.get(0,raw);
+  // Do not write flash on repeated identical requests.
+  if(raw!=desired || !modePersisted) {
+    EEPROM.put(0,desired);
+    if(!EEPROM.commit()) {
+      modePersisted=false;
+      // Discard dirty RAM buffer and reload the flash contents.
+      EEPROM.begin(sizeof(uint32_t));
+      return false;
+    }
+  }
+  modePersisted=true;
+  return true;
+}
 bool authorized() {
   String expected = String("Bearer ") + HOME_API_TOKEN;
   String supplied = server.header("Authorization");
@@ -52,7 +81,7 @@ bool sendMagic() {
 }
 void health() {
   if (!requireAuth()) return;
-  String body=String("{\"agent\":\"home-agent\",\"version\":\"0.2.0\",\"online\":true,\"pc_observation\":\"")+observation+"\",\"mode\":\""+(policy.enabled()?"auto":"manual")+"\",\"attempts\":"+String(policy.attempts())+"}";
+  String body=String("{\"agent\":\"home-agent\",\"version\":\"0.2.1\",\"online\":true,\"pc_observation\":\"")+observation+"\",\"mode\":\""+(policy.enabled()?"auto":"manual")+"\",\"attempts\":"+String(policy.attempts())+",\"mode_persisted\":"+(modePersisted?"true":"false")+"}";
   server.send(200,"application/json",body);
 }
 void wake() {
@@ -68,7 +97,14 @@ void mode() {
   String value=server.arg("mode");
   if (value!="manual" && value!="auto") {server.send(400,"application/json","{\"error\":\"invalid_mode\"}");return;}
   if (value=="auto" && !monitorValid) {server.send(409,"application/json","{\"error\":\"monitor_not_configured\"}");return;}
-  policy.setAuto(value=="auto");
+  bool automatic=value=="auto";
+  // Persist first; do not report success or enable auto if flash write failed.
+  if(!saveMode(automatic)) {
+    policy.setAuto(false);
+    server.send(503,"application/json","{\"error\":\"mode_persistence_failed\"}");
+    return;
+  }
+  policy.setAuto(automatic);
   health();
 }
 void setup() {
@@ -87,7 +123,7 @@ void setup() {
     home_agent::parseMac(HOME_TARGET_MAC,targetMac);
   if(!configured) { Serial.println("Configuration invalid; service disabled.");return; }
   monitorValid=targetIP.fromString(HOME_TARGET_IP) && HOME_TARGET_PORT>0 && HOME_TARGET_PORT<=65535;
-  policy.setAuto(HOME_AUTO_DEFAULT && monitorValid);
+  policy.setAuto(loadMode() && monitorValid);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   wm.setDebugOutput(false);
