@@ -1,7 +1,7 @@
 #pragma once
 
-#if !defined(HOME_AGENT_HOST_TEST) && __has_include("config.local.h")
-#include "config.local.h"
+#if !defined(HOME_AGENT_HOST_TEST) && __has_include("../../config.local.h")
+#include "../../config.local.h"
 #else
 #define HOME_WIFI_SSID ""
 #define HOME_WIFI_PASSWORD ""

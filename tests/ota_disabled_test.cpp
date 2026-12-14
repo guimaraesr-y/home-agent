@@ -1,5 +1,5 @@
 #define HOME_AGENT_HOST_TEST 1
-#include "../firmware/home_agent/ota.h"
+#include "../firmware/home_agent/src/ota/ota.h"
 #include <cassert>
 
 int main() {

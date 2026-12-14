@@ -1,6 +1,6 @@
-#include "agent.h"
+#include "../core/agent.h"
 
-#include "agent_config.h"
+#include "../config/agent_config.h"
 
 namespace home_agent {
 

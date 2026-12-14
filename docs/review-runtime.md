@@ -39,3 +39,7 @@ not this modularized candidate. No new physical update, router interruption or
 PC shutdown has been performed. Real flash I/O errors where the filesystem
 cannot distinguish missing files from an inaccessible directory remain an SDK
 limitation. Existing anti-rollback/TLS limitations are unchanged.
+
+## Directory layout follow-up
+
+PR #6 passed all six hosted checks and was merged at 89b4896. The next structural change groups the implementation under the Arduino src/ tree. Existing configuration and signing header paths are preserved. Local coverage was unchanged (431 lines, 54 functions and 422/468 branches covered; 95% Python combined coverage). No hardware update was performed.

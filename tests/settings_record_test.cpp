@@ -1,4 +1,4 @@
-#include "../firmware/home_agent/settings_record.h"
+#include "../firmware/home_agent/src/storage/settings_record.h"
 #include <cassert>
 using home_agent::newest;
 using home_agent::sameConfig;

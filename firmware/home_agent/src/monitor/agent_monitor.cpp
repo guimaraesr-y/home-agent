@@ -1,8 +1,8 @@
-#include "agent.h"
+#include "../core/agent.h"
 
 #include <lwip/etharp.h>
 
-#include "wol.h"
+#include "../wake/wol.h"
 
 namespace home_agent {
 

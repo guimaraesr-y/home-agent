@@ -12,26 +12,27 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SKETCH = Path("firmware/home_agent")
 REPORT = ROOT / "build" / "coverage"
 CPP = REPORT / "cpp"
 CPP_SCOPE = {
-    "agent_network.cpp",
-    "agent.h",
-    "icmp_probe.h",
-    "mode_record.h",
-    "ota.h",
-    "settings_record.h",
-    "settings_store.h",
-    "wake_policy.h",
-    "wol.h",
+    "src/network/agent_network.cpp",
+    "src/core/agent.h",
+    "src/monitor/icmp_probe.h",
+    "src/storage/mode_record.h",
+    "src/ota/ota.h",
+    "src/storage/settings_record.h",
+    "src/storage/settings_store.h",
+    "src/wake/wake_policy.h",
+    "src/wake/wol.h",
 }
 # Arduino-dependent translation units are compiled by firmware CI, not host-instrumented.
 RUNTIME_SCOPE = {
-    "agent_config.h",
-    "agent.cpp",
-    "agent_http.cpp",
-    "agent_monitor.cpp",
-    "agent_settings.cpp",
+    "src/config/agent_config.h",
+    "src/core/agent.cpp",
+    "src/api/agent_http.cpp",
+    "src/monitor/agent_monitor.cpp",
+    "src/storage/agent_settings.cpp",
     "home_agent.ino",
     "config.example.h",
 }
@@ -47,13 +48,16 @@ def run(*args, env=None):
 
 def cpp_coverage():
     tracked = subprocess.check_output(
-        ["git", "ls-files", "firmware/home_agent"], cwd=ROOT, text=True
+        ["git", "ls-files", str(SKETCH)], cwd=ROOT, text=True
     ).splitlines()
-    headers = {
-        Path(path).name for path in tracked if Path(path).suffix in {".h", ".cpp", ".ino"}
-    } - RUNTIME_SCOPE
-    if headers != CPP_SCOPE:
-        raise RuntimeError(f"Review coverage scope for changed headers: {headers ^ CPP_SCOPE}")
+    sources = {
+        Path(path).relative_to(SKETCH).as_posix()
+        for path in tracked
+        if Path(path).suffix in {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".ino"}
+    }
+    expected = CPP_SCOPE | RUNTIME_SCOPE
+    if sources != expected or CPP_SCOPE & RUNTIME_SCOPE:
+        raise RuntimeError(f"Review coverage scope for changed sources: {sources ^ expected}")
     CPP.mkdir(parents=True, exist_ok=True)
     # Remove only our own previous coverage artifacts so runs never accumulate counts.
     for pattern in ("*_test.gcda", "*_test.gcno", "*_test.o", "*_test.exe", "*_test"):
@@ -107,7 +111,7 @@ def cpp_coverage():
         CPP,
     )
     result = json.loads((REPORT / "cpp.json").read_text(encoding="utf-8"))
-    actual = {Path(file["file"]).name for file in result["files"]}
+    actual = {Path(file["file"]).relative_to(SKETCH).as_posix() for file in result["files"]}
     if actual != CPP_SCOPE:
         raise RuntimeError(
             f"Coverage scope mismatch: missing={CPP_SCOPE - actual}; extra={actual - CPP_SCOPE}"

@@ -1,7 +1,7 @@
 #include "agent.h"
 
-#include "agent_config.h"
-#include "wol.h"
+#include "../config/agent_config.h"
+#include "../wake/wol.h"
 
 namespace home_agent {
 
