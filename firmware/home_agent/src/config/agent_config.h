@@ -15,3 +15,9 @@
 #ifndef HOME_TARGET_ALT_PORT
 #define HOME_TARGET_ALT_PORT 0
 #endif
+
+#ifndef HOME_MONITOR_TARGETS
+#define HOME_MONITOR_TARGETS \
+  {                          \
+  }
+#endif

@@ -189,6 +189,11 @@ void Agent::registerRoutes() {
   server.on("/diagnostics", HTTP_GET, [this] {
     health();
   });
+  server.on("/monitoring", HTTP_GET, [this] {
+    if (requireAuth()) {
+      server.send(200, "application/json", monitoringJson());
+    }
+  });
   server.on("/wake", HTTP_POST, [this] {
     wake();
   });

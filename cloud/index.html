@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101820" />
+    <meta
+      name="description"
+      content="Painel de disponibilidade da infraestrutura doméstica."
+    />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>Home Agent · Minha casa</title>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo">ha.</span>
+        <div>home agent<span class="sub">INFRAESTRUTURA DOMÉSTICA</span></div>
+      </div>
+      <button id="logout" hidden>Sair</button>
+    </header>
+    <main>
+      <section id="login" class="login panel">
+        <span class="eyebrow">ACESSO PRIVADO</span>
+        <h1>Sua casa, conectada.</h1>
+        <p>
+          Consulte a disponibilidade dos seus dispositivos de qualquer lugar.
+        </p>
+        <form id="auth">
+          <label for="token">Token do painel</label
+          ><input
+            id="token"
+            type="password"
+            autocomplete="off"
+            required
+            minlength="32"
+          /><button class="primary">Entrar</button>
+        </form>
+        <button id="demo" class="quiet">Explorar demonstração</button>
+        <p id="login-error" role="alert"></p>
+      </section>
+      <section id="dashboard" hidden>
+        <div class="heading">
+          <div>
+            <span class="eyebrow">VISÃO GERAL</span>
+            <h1>Minha casa</h1>
+            <p id="updated">Sem telemetria</p>
+          </div>
+          <button id="refresh">Atualizar</button>
+        </div>
+        <p id="banner" class="banner" hidden role="status"></p>
+        <div class="metrics">
+          <article class="panel">
+            <span>Agente</span><strong id="agent">—</strong
+            ><small id="version">ESP8266</small>
+          </article>
+          <article class="panel">
+            <span>Computador</span><strong id="pc">—</strong
+            ><small id="mode">—</small>
+          </article>
+          <article class="panel">
+            <span>Gateway</span><strong id="gateway">—</strong
+            ><small>Conexão local</small>
+          </article>
+          <article class="panel">
+            <span>Memória / Wi-Fi</span><strong id="heap">—</strong
+            ><small id="signal">—</small>
+          </article>
+        </div>
+        <div class="layout">
+          <section class="panel">
+            <div class="section-title">
+              <h2>Dispositivos e serviços</h2>
+              <span class="pill">MONITORAMENTO</span>
+            </div>
+            <p class="muted">
+              Alvos conhecidos da rede, sem varredura automática.
+            </p>
+            <div id="targets" class="rows"></div>
+          </section>
+          <section class="panel">
+            <h2>Atividade recente</h2>
+            <p class="muted">
+              Últimas mudanças observadas, não um histórico contínuo de uptime.
+            </p>
+            <div id="events" class="rows"></div>
+          </section>
+        </div>
+        <section class="panel note">
+          <h2>Controle local preservado</h2>
+          <p>
+            O modo automático continua funcionando sem internet. O acionamento
+            remoto será liberado após a validação da comunicação segura no ESP.
+          </p>
+        </section>
+      </section>
+    </main>
+    <footer>Home Agent · Monitoramento independente <span>•</span> PWA</footer>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>

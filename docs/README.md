@@ -8,6 +8,8 @@
 - [Operação e API](usage.md): controle manual/automático e diagnóstico.
 - [Atualização OTA](ota.md): assinatura e atualização pela rede.
 
+- [Painel e monitoramento](cloud.md): arquitetura, PWA, API e preparação da integração Cloudflare.
+
 ## Para desenvolver
 
 - [Desenvolvimento](development.md): uv, formatação, lint, testes e CI.

@@ -68,6 +68,8 @@ void Agent::loop() {
 
   server.handleClient();
   monitor(millis());
+  monitorHome(millis());
+  serviceCloud(millis());
   delay(5);
 }
 

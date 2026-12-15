@@ -16,6 +16,8 @@ SKETCH = Path("firmware/home_agent")
 REPORT = ROOT / "build" / "coverage"
 CPP = REPORT / "cpp"
 CPP_SCOPE = {
+    "src/cloud/cloud_retry.h",
+    "src/monitor/home_monitor.h",
     "src/network/agent_network.cpp",
     "src/core/agent.h",
     "src/monitor/icmp_probe.h",
@@ -28,6 +30,9 @@ CPP_SCOPE = {
 }
 # Arduino-dependent translation units are compiled by firmware CI, not host-instrumented.
 RUNTIME_SCOPE = {
+    "src/cloud/agent_cloud.cpp",
+    "cloud.example.h",
+    "src/monitor/agent_home_monitor.cpp",
     "src/config/agent_config.h",
     "src/core/agent.cpp",
     "src/api/agent_http.cpp",
