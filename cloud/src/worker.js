@@ -13,6 +13,7 @@ import {
   recordPower,
   removePower,
 } from "./history.js";
+import { validateBoot, bootStatements } from "./boot.js";
 const STATES = new Set([
   "reachable",
   "unreachable",
@@ -93,6 +94,7 @@ export function validate(input) {
     clean.push({ id: t.id, state: t.state, age_ms: t.age_ms });
   }
   return {
+    ...validateBoot(input),
     control: input.control === true,
     version,
     uptime_ms,
@@ -168,6 +170,7 @@ async function heartbeat(request, env, now) {
   ]);
   await env.DB.batch([
     ...sampleStatements(env.DB, data, now),
+    ...bootStatements(env.DB, data, now),
     env.DB.prepare(
       "INSERT INTO events(observed_at,payload) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM snapshot WHERE id=1 AND signature=?)",
     ).bind(now, payload, signature),

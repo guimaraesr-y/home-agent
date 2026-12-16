@@ -80,6 +80,8 @@ class Agent {
   bool cloudClockStarted = false;
   const char* cloudStatus = "disabled";
   InternetSamples internetSamples;
+  char bootId[17] = {};
+  const char* bootReason = "unknown";
   char cloudAckId[33] = {};
   const char* cloudAckResult = "";
 

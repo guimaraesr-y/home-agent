@@ -1,7 +1,9 @@
 #include "agent.h"
+#include <inttypes.h>
 
 #include "../config/agent_config.h"
 #include "../wake/wol.h"
+#include "../cloud/boot_reason.h"
 
 namespace home_agent {
 
@@ -37,6 +39,11 @@ void Agent::setup() {
     return;
   }
 
+  const auto* resetInfo = ESP.getResetInfoPtr();
+  bootReason = resetReasonName(resetInfo ? resetInfo->reason : UINT32_MAX);
+  const uint32_t nonceA = ESP.random();
+  const uint32_t nonceB = ESP.random();
+  snprintf(bootId, sizeof(bootId), "%08" PRIx32 "%08" PRIx32, nonceA, nonceB);
   pinMode(0, INPUT_PULLUP);
   loadSettings();
 

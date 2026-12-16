@@ -71,7 +71,7 @@ void Agent::serviceCloud(uint32_t now) {
     if (http.begin(client, url)) {
       const char* headers[] = {"X-Home-Command"};
       http.collectHeaders(headers, 1);
-      http.setUserAgent("HomeAgent/0.4.0");
+      http.setUserAgent("HomeAgent/0.4.1");
       http.addHeader("Content-Type", "application/json");
       http.addHeader("Authorization", String("Bearer ") + HOME_CLOUD_TOKEN);
       success = http.POST(payload) == 204;

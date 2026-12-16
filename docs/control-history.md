@@ -34,3 +34,13 @@ Migration 0002 adiciona minute_samples, commands, sessions e power_events sem ap
 6. Para confirmar energia automaticamente: adicionar sensor isolado e alimentacao auxiliar ao ESP/rede, ou fonte independente de telemetria. Notificacoes de incidentes e configuracao remota de alvos sao proximas etapas.
 
 Nao foi executado deploy ou OTA neste ciclo.
+
+## 0.4.1: diagnostico de inicializacao
+
+Migration 0003 adiciona boot_events (retencao de 90 dias, preservando o boot corrente). O ESP envia um identificador de boot aleatorio de 64 bits e o motivo de reset retornado pelo SDK, sem expor identificador fisico ou dados de falha sensiveis. O backend registra cada boot uma vez, com hora de primeira observacao e estimativa de inicio apenas para uptime inferior a um dia; esse horario e aproximado e nao substitui medicao eletrica. Quando ambos os snapshots tem identificador, a mudanca de boot detecta reinicio mesmo quando o novo uptime e maior que o anterior, sem confundir rollover de millis com reset. Firmware antigo continua usando a heuristica anterior.
+
+Motivos: inicializacao por alimentacao, reset externo, watchdog de hardware/software, excecao, reinicio de software, deep sleep, desconhecido. Inicializacao por alimentacao indica o que o SDK reportou, nao a causa eletrica da residencia. Um desligamento manual, desconexao USB ou falha na fonte pode produzir o mesmo relato. Software restart pode ser OTA, mas nao prova atualizacao. O painel mostra a causa atual e a lista de boots observados no periodo. Nenhuma queda eletrica e criada automaticamente a partir desses dados.
+
+Para rollout do 0.4.1, aplicar as migrations 0002 e 0003 antes do deploy; manter compatibilidade com 0.3.x e 0.4.0. Validar em hardware apos OTA. A causa de reset e a estabilidade real ainda precisam de testes fisicos.
+
+O contador registra todas as transicoes de boot observadas, inclusive varias no mesmo minuto; heartbeats consecutivos do mesmo boot nao incrementam o contador.

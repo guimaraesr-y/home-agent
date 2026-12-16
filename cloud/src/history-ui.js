@@ -1,3 +1,4 @@
+import { renderBoots } from "./boot-ui.js";
 const minute = 60000;
 const label = (ms) =>
   new Date(ms).toLocaleString("pt-BR", {
@@ -6,8 +7,12 @@ const label = (ms) =>
     hour: "2-digit",
     minute: "2-digit",
   });
-const duration = (n) =>
-  n < 60 ? Math.round(n) + " min" : (n / 60).toFixed(1) + " h";
+const duration = (n) => {
+  const whole = Math.round(n);
+  const hours = Math.floor(whole / 60),
+    mins = whole % 60;
+  return hours ? hours + " h " + mins + " min" : whole + " min";
+};
 const rows = [
   {
     label: "Internet / conectividade externa",
@@ -126,6 +131,13 @@ export function renderHistory(data, parent, removePower) {
   const gapTitle = document.createElement("h3");
   gapTitle.textContent = "Lacunas de comunicação";
   log.append(gapTitle);
+  if (!data.gaps?.length) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = "Nenhuma lacuna encerrada registrada no período.";
+    log.append(p);
+  }
+
   for (const gap of data.gaps || []) {
     const p = document.createElement("p");
     p.className = "power-entry";
@@ -152,6 +164,7 @@ export function renderHistory(data, parent, removePower) {
     }
     log.append(p);
   }
+  renderBoots(log, data.boot_events || []);
   parent.append(log);
 }
 export function exportHistory(data) {
