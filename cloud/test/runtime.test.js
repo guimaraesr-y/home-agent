@@ -12,7 +12,19 @@ const root = new URL(
 const device = "d".repeat(40),
   panel = "p".repeat(40);
 const payload = {
-  version: "0.4.1",
+  version: "0.5.0",
+  inventory: {
+    supported: true,
+    network: 3232236288,
+    mask: 4294967040,
+    own: 3232236406,
+    gateway: 3232236289,
+    pc: 3232236388,
+    devices: [
+      [3232236289, "001122334455", 1, 0],
+      [3232236406, "025566778899", 2, 0],
+    ],
+  },
   boot_id: "0123456789abcdef",
   reset_reason: "software_restart",
   control: true,
@@ -70,6 +82,14 @@ test("built Worker, real local D1 and PWA", async (t) => {
     .map((s) => s.trim())
     .filter(Boolean))
     await db.prepare(sql).run();
+  for (const sql of readFileSync(
+    new URL("../migrations/0004_network_inventory.sql", import.meta.url),
+    "utf8",
+  )
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean))
+    await db.prepare(sql).run();
   const url = await mf.ready;
   const response = await fetch(new URL("/api/device/heartbeat", url), {
     method: "POST",
@@ -121,6 +141,18 @@ test("built Worker, real local D1 and PWA", async (t) => {
     0,
   );
   await page.locator("#history-charts .chart-row").first().waitFor();
+  await page.locator("#inventory-results .inventory-device").first().waitFor();
+  assert.equal(
+    await page.locator("#inventory-results .inventory-device").count(),
+    2,
+  );
+  await page.locator("#inventory-search").fill("192.168.3.118");
+  assert.equal(
+    await page.locator("#inventory-results .inventory-device").count(),
+    1,
+  );
+  await page.locator("#inventory-search").fill("");
+
   assert.equal(await page.locator("#history-charts .chart-row").count(), 4);
   const cookies = await context.cookies();
   const sessionCookie = cookies.find((c) => c.name === "__Host-home_agent");

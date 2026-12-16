@@ -14,6 +14,12 @@ import {
   removePower,
 } from "./history.js";
 import { validateBoot, bootStatements } from "./boot.js";
+import {
+  inventoryStatements,
+  readInventory,
+  renameInventory,
+  importRouter,
+} from "./inventory.js";
 const STATES = new Set([
   "reachable",
   "unreachable",
@@ -171,6 +177,7 @@ async function heartbeat(request, env, now) {
   await env.DB.batch([
     ...sampleStatements(env.DB, data, now),
     ...bootStatements(env.DB, data, now),
+    ...inventoryStatements(env.DB, input.inventory, now),
     env.DB.prepare(
       "INSERT INTO events(observed_at,payload) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM snapshot WHERE id=1 AND signature=?)",
     ).bind(now, payload, signature),
@@ -261,6 +268,25 @@ export async function handle(request, env, now = Date.now()) {
         const body = await readBody(request);
         const result = await enqueue(env.DB, body?.action, now);
         return json(result, result.status);
+      }
+      if (path === "/api/inventory" && request.method === "GET") {
+        if (!(await hasSession(request, env, now)))
+          return json({ error: "unauthorized" }, 401);
+        return json(await readInventory(env.DB, now));
+      }
+      if (path === "/api/inventory/alias" && request.method === "POST") {
+        if (!(await hasSession(request, env, now)))
+          return json({ error: "unauthorized" }, 401);
+        return (await renameInventory(env.DB, await readBody(request)))
+          ? json({ saved: true })
+          : json({ error: "invalid_device" }, 400);
+      }
+      if (path === "/api/inventory/router" && request.method === "POST") {
+        if (!(await hasSession(request, env, now)))
+          return json({ error: "unauthorized" }, 401);
+        return (await importRouter(env.DB, await readBody(request), now))
+          ? json({ saved: true })
+          : json({ error: "invalid_import" }, 400);
       }
       if (path === "/api/history" && request.method === "GET") {
         if (!(await hasSession(request, env, now)))

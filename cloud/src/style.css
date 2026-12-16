@@ -400,3 +400,70 @@ select {
     gap: 6px;
   }
 }
+
+.inventory {
+  margin-bottom: 18px;
+}
+.inventory input,
+.inventory textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: #101b23;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0;
+}
+.inventory-device {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.inventory-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.inventory-title .tag {
+  white-space: normal;
+  text-align: right;
+}
+.inventory-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.inventory-details div {
+  display: grid;
+  gap: 3px;
+}
+.inventory-details span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-device button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.inventory details {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.inventory summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.inventory form {
+  display: grid;
+  gap: 8px;
+}
+.inventory textarea {
+  resize: vertical;
+  min-width: 0;
+}
+.inventory h3 {
+  font-size: 15px;
+}

@@ -27,6 +27,7 @@ void Agent::stopServices() {
   }
 
   serving = false;
+  inventory.reset();
 
   if (strcmp(cloudStatus, "disabled")) {
     cloudStatus = "disconnected";

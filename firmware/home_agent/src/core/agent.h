@@ -11,6 +11,7 @@
 #include "../cloud/cloud_retry.h"
 #include "../cloud/cloud_command.h"
 #include "../cloud/internet_samples.h"
+#include "../network/inventory.h"
 #include "../ota/ota.h"
 #include "../storage/settings_store.h"
 #include "../wake/wake_policy.h"
@@ -54,6 +55,8 @@ class Agent {
   void monitorHome(uint32_t now);
   String monitoringJson();
   void serviceCloud(uint32_t now);
+  void discoverNetwork(uint32_t now);
+  void appendInventory(String& result);
   void executeCloudCommand(const CloudCommand& cmd);
 
   // Local HTTP API.
@@ -80,6 +83,7 @@ class Agent {
   bool cloudClockStarted = false;
   const char* cloudStatus = "disabled";
   InternetSamples internetSamples;
+  Inventory inventory;
   char bootId[17] = {};
   const char* bootReason = "unknown";
   char cloudAckId[33] = {};
