@@ -504,3 +504,40 @@ test("boot identity detects resets without confusing millis rollover; reason sta
     undefined,
   );
 });
+
+test("counts multiple observed boot transitions in one minute, not repeated beats", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  const beat = async (id, now) =>
+    handle(
+      req("/api/device/heartbeat", device, {
+        ...telemetry,
+        boot_id: id,
+        reset_reason: "software_restart",
+        uptime_ms: 100,
+      }),
+      env,
+      now,
+    );
+  const a = "0123456789abcdef",
+    b = "1123456789abcdef",
+    c = "2123456789abcdef";
+  for (const [id, offset] of [
+    [a, 0],
+    [a, 5000],
+    [b, 10000],
+    [b, 15000],
+    [c, 20000],
+    [c, 25000],
+  ]) {
+    assert.equal((await beat(id, at + offset)).status, 204);
+  }
+  const data = await (
+    await handle(panelReq("/api/history?days=1", cookie), env, at + 26000)
+  ).json();
+  assert.equal(data.boot_events.length, 3);
+  assert.equal(
+    data.buckets.reduce((n, b) => n + b.reboots, 0),
+    2,
+  );
+});
