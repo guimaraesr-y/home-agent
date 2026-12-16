@@ -48,6 +48,7 @@ function chart(parent, name, buckets, values, legends) {
       sum = v.reduce((a, x) => a + x, 0);
     const col = document.createElement("div");
     col.className = "chart-column";
+    col.style.flexGrow = String(b.minutes);
     col.title =
       label(b.start_ms) +
       " | " +
@@ -75,8 +76,11 @@ function chart(parent, name, buckets, values, legends) {
   times.className = "chart-times";
   times.textContent = buckets.length
     ? label(buckets[0].start_ms) +
-      " ? " +
-      label(buckets[buckets.length - 1].start_ms)
+      " a " +
+      label(
+        buckets[buckets.length - 1].start_ms +
+          buckets[buckets.length - 1].minutes * minute,
+      )
     : "";
   section.append(title, track, times, legend);
   parent.append(section);
