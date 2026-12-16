@@ -122,6 +122,69 @@ test("built Worker, real local D1 and PWA", async (t) => {
   );
   await page.locator("#history-charts .chart-row").first().waitFor();
   assert.equal(await page.locator("#history-charts .chart-row").count(), 4);
+  // Fixed partial buckets: widths and end label must represent actual durations.
+  const chartFixture = {
+    buckets: [
+      {
+        start_ms: 1800000000000,
+        minutes: 15,
+        observed: 0,
+        pc_up: 0,
+        pc_down: 0,
+        gateway_up: 0,
+        gateway_down: 0,
+        internet_up: 0,
+        internet_down: 0,
+        reboots: 0,
+        power_outage_ms: 0,
+      },
+      {
+        start_ms: 1800000900000,
+        minutes: 60,
+        observed: 0,
+        pc_up: 0,
+        pc_down: 0,
+        gateway_up: 0,
+        gateway_down: 0,
+        internet_up: 0,
+        internet_down: 0,
+        reboots: 0,
+        power_outage_ms: 0,
+      },
+    ],
+    power_events: [],
+    gaps: [],
+  };
+  await page.route("**/api/history?days=1", (route) =>
+    route.fulfill({ json: chartFixture }),
+  );
+  await page.getByRole("button", { name: "Atualizar", exact: true }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".chart-row:first-child .chart-column")
+        .length === 2,
+  );
+  const widths = await page
+    .locator(".chart-row:first-child .chart-column")
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().width));
+  assert.ok(Math.abs(widths[1] / widths[0] - 4) < 0.05);
+  const endLabel = await page.evaluate(
+    (ms) =>
+      new Date(ms).toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    1800004500000,
+  );
+  assert.ok(
+    (await page.locator(".chart-times").first().textContent()).endsWith(
+      endLabel,
+    ),
+  );
+  await page.unroute("**/api/history?days=1");
+
   const cookies = await context.cookies();
   const sessionCookie = cookies.find((c) => c.name === "__Host-home_agent");
   assert.ok(
