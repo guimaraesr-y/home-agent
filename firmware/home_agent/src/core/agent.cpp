@@ -77,6 +77,7 @@ void Agent::loop() {
   monitor(millis());
   monitorHome(millis());
   serviceCloud(millis());
+  discoverNetwork(millis());
   delay(5);
 }
 

@@ -65,7 +65,7 @@ void Agent::monitorHome(uint32_t now) {
 
 String Agent::monitoringJson() {
   const uint32_t now = millis();
-  String result = String("{\"version\":\"0.4.1\",\"uptime_ms\":") + String(now) +
+  String result = String("{\"version\":\"0.5.0\",\"uptime_ms\":") + String(now) +
                   ",\"rssi\":" + String(WiFi.RSSI()) +
                   ",\"free_heap\":" + String(ESP.getFreeHeap()) + ",\"mode\":\"" +
                   (policy.enabled() ? "auto" : "manual") + "\",\"pc_observation\":\"" +

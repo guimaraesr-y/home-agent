@@ -12,7 +12,19 @@ const root = new URL(
 const device = "d".repeat(40),
   panel = "p".repeat(40);
 const payload = {
-  version: "0.4.1",
+  version: "0.5.0",
+  inventory: {
+    supported: true,
+    network: 3232236288,
+    mask: 4294967040,
+    own: 3232236406,
+    gateway: 3232236289,
+    pc: 3232236388,
+    devices: [
+      [3232236289, "001122334455", 1, 0],
+      [3232236406, "025566778899", 2, 0],
+    ],
+  },
   boot_id: "0123456789abcdef",
   reset_reason: "software_restart",
   control: true,
@@ -70,6 +82,14 @@ test("built Worker, real local D1 and PWA", async (t) => {
     .map((s) => s.trim())
     .filter(Boolean))
     await db.prepare(sql).run();
+  for (const sql of readFileSync(
+    new URL("../migrations/0004_network_inventory.sql", import.meta.url),
+    "utf8",
+  )
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean))
+    await db.prepare(sql).run();
   const url = await mf.ready;
   const response = await fetch(new URL("/api/device/heartbeat", url), {
     method: "POST",
@@ -121,6 +141,99 @@ test("built Worker, real local D1 and PWA", async (t) => {
     0,
   );
   await page.locator("#history-charts .chart-row").first().waitFor();
+  await page.locator("#inventory-results .inventory-device").first().waitFor();
+  assert.equal(
+    await page.locator("#inventory-results .inventory-device").count(),
+    2,
+  );
+  await page.locator("#inventory-search").fill("192.168.3.118");
+  assert.equal(
+    await page.locator("#inventory-results .inventory-device").count(),
+    1,
+  );
+  await page.locator("#inventory-search").fill("");
+  // Imported records must not suppress the empty search state.
+  await page.evaluate(async () => {
+    const r = await fetch("/api/inventory/router", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        devices: [
+          {
+            ip: 3232236042,
+            mac: "02aabbccdd01",
+            name: "Guest TV",
+            segment: "Guest",
+          },
+        ],
+      }),
+    });
+    if (!r.ok) throw Error("import " + r.status);
+  });
+  await page.locator("#inventory-refresh").click();
+  await page.getByText("Guest TV", { exact: true }).waitFor();
+  await page.locator("#inventory-search").fill("does-not-exist");
+  await page
+    .getByText("Nenhum dispositivo correspondente.", { exact: true })
+    .waitFor();
+  assert.equal(
+    await page.locator("#inventory-results .inventory-device").count(),
+    0,
+  );
+  await page.locator("#inventory-search").fill("");
+  // Advance the monotonic clock without refreshing the cached inventory.
+  await page.getByText("Resposta recente", { exact: true }).first().waitFor();
+  await page.evaluate(() => {
+    const real = performance.now.bind(performance);
+    Object.defineProperty(performance, "now", {
+      configurable: true,
+      value: () => real() + 91000,
+    });
+  });
+  await page.waitForFunction(() =>
+    document
+      .querySelector("[data-inventory-summary]")
+      .textContent.includes("Coleta desatualizada"),
+  );
+  assert.equal(
+    await page.getByText("Resposta recente", { exact: true }).count(),
+    0,
+  );
+  await page.evaluate(() => {
+    delete performance.now;
+  });
+  await page.getByText("Resposta recente", { exact: true }).first().waitFor();
+  // Clock ages cached evidence even without another inventory fetch.
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("offline"));
+  });
+  await page.waitForFunction(() =>
+    document
+      .querySelector("[data-inventory-summary]")
+      .textContent.includes("Coleta desatualizada"),
+  );
+  assert.equal(
+    await page.getByText("Resposta recente", { exact: true }).count(),
+    0,
+  );
+  // A dashboard request failure also invalidates cached connectivity.
+  await page.route("**/api/dashboard", (route) => route.abort());
+  await page.locator("#refresh").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#banner").textContent.includes("Falha"),
+  );
+  assert.equal(
+    await page.getByText("Resposta recente", { exact: true }).count(),
+    0,
+  );
+  await page.unroute("**/api/dashboard");
+  await page.locator("#refresh").click();
+  await page.waitForFunction(() =>
+    document
+      .querySelector("[data-inventory-summary]")
+      .textContent.includes("Agente comunicando"),
+  );
+
   assert.equal(await page.locator("#history-charts .chart-row").count(), 4);
   // Fixed partial buckets: widths and end label must represent actual durations.
   const chartFixture = {

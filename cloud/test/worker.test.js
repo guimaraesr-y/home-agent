@@ -25,6 +25,12 @@ function fixture() {
       "utf8",
     ),
   );
+  sql.exec(
+    readFileSync(
+      new URL("../migrations/0004_network_inventory.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   const db = {
     prepare(query) {
       const s = sql.prepare(query);
@@ -505,6 +511,142 @@ test("boot identity detects resets without confusing millis rollover; reason sta
   );
 });
 
+test("network inventory is scoped, authenticated, historical and accepts router records from other private segments", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  const network = 0xc0a80300,
+    own = network + 118;
+  const inventory = {
+    supported: true,
+    network,
+    mask: 0xffffff00,
+    own,
+    gateway: network + 1,
+    pc: network + 100,
+    devices: [
+      [network + 1, "001122334455", 1, 1000],
+      [own, "025566778899", 2, 0],
+      [network + 2, "02aabbccdd01", 0, 2000],
+    ],
+  };
+  const beat = async (value, now = at) =>
+    handle(
+      req("/api/device/heartbeat", device, { ...telemetry, inventory: value }),
+      env,
+      now,
+    );
+  const list = async (now = at) =>
+    (await handle(panelReq("/api/inventory", cookie), env, now)).json();
+  assert.equal(
+    (await handle(req("/api/inventory", device), env, at)).status,
+    401,
+  );
+  assert.equal(
+    (await handle(req("/api/inventory", panel), env, at)).status,
+    401,
+  );
+  assert.equal((await beat(inventory)).status, 204);
+  let data = await list();
+  assert.equal(data.devices.length, 3);
+  assert.equal(data.devices.find((v) => v.ip === network + 1).role, "gateway");
+  assert.equal(
+    data.devices.find((v) => v.ip === network + 2).last_response,
+    null,
+  );
+  assert.equal(data.devices.find((v) => v.ip === own).role, "agent");
+  assert.equal(data.scope.network, network);
+  assert.equal(
+    (
+      await beat(
+        { ...inventory, devices: [[0x08080808, "001122334455", 1, 0]] },
+        at + 1,
+      )
+    ).status,
+    204,
+  );
+  assert.equal((await list(at + 1)).devices.length, 3);
+  assert.equal(
+    (
+      await beat(
+        { ...inventory, devices: [[network + 1, "001122334455", 0, 0]] },
+        at + 60000,
+      )
+    ).status,
+    204,
+  );
+  data = await list(at + 60000);
+  assert.equal(
+    data.devices.find((v) => v.ip === network + 1).last_response,
+    at - 1000,
+  );
+  assert.equal(
+    data.devices.find((v) => v.ip === network + 1).last_seen,
+    at + 60000,
+  );
+  const alias = { network, ip: own, mac: "025566778899", alias: "Meu ESP" };
+  assert.equal(
+    (
+      await handle(
+        panelReq("/api/inventory/alias", cookie, alias, "https://evil.invalid"),
+        env,
+        at,
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await handle(panelReq("/api/inventory/alias", cookie, alias), env, at))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await list()).devices.find((v) => v.ip === own).alias,
+    "Meu ESP",
+  );
+  const imported = {
+    devices: [
+      {
+        ip: 0xc0a8020a,
+        mac: "02aabbccdd02",
+        name: "TV",
+        vendor: "Example",
+        connection: "Wi-Fi",
+        segment: "Guest",
+      },
+    ],
+  };
+  assert.equal(
+    (await handle(panelReq("/api/inventory/router", cookie, imported), env, at))
+      .status,
+    200,
+  );
+  assert.equal((await list()).router_devices[0].segment, "Guest");
+  assert.equal(
+    (
+      await handle(
+        panelReq("/api/inventory/router", cookie, {
+          devices: [{ ...imported.devices[0], ip: 0x08080808 }],
+        }),
+        env,
+        at,
+      )
+    ).status,
+    400,
+  );
+  const dashboard = await (
+    await handle(panelReq("/api/dashboard", cookie), env, at)
+  ).json();
+  assert.equal(dashboard.telemetry.inventory, undefined);
+  assert.equal(
+    (await beat({ supported: false, devices: [] }, at + 61000)).status,
+    204,
+  );
+  data = await list(at + 61000);
+  assert.equal(data.scope.supported, 0);
+  assert.equal(data.devices.length, 0);
+  assert.equal(data.router_devices.length, 1);
+});
+
 test("counts multiple observed boot transitions in one minute, not repeated beats", async () => {
   const env = fixture(),
     cookie = await session(env);
@@ -539,5 +681,56 @@ test("counts multiple observed boot transitions in one minute, not repeated beat
   assert.equal(
     data.buckets.reduce((n, b) => n + b.reboots, 0),
     2,
+  );
+});
+
+test("router import accepts 30 maximal UTF-8 records but keeps request bounds", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  const devices = Array.from({ length: 30 }, (_, i) => ({
+    ip: 0xc0a80201 + i,
+    mac: "02aabbccdd" + i.toString(16).padStart(2, "0"),
+    name: "\u4e2d".repeat(80),
+    vendor: "\u4e2d".repeat(80),
+    connection: "\u4e2d".repeat(80),
+    segment: "\u4e2d".repeat(80),
+  }));
+  const body = { devices };
+  assert.ok(new TextEncoder().encode(JSON.stringify(body)).length > 4096);
+  assert.equal(
+    (await handle(panelReq("/api/inventory/router", cookie, body), env, at))
+      .status,
+    200,
+  );
+  const data = await (
+    await handle(panelReq("/api/inventory", cookie), env, at)
+  ).json();
+  assert.equal(data.router_devices.length, 30);
+  assert.equal(data.router_devices[0].name.length, 80);
+  assert.equal(
+    (
+      await handle(
+        panelReq("/api/inventory/router", cookie, {
+          devices,
+          extra: "x".repeat(65536),
+        }),
+        env,
+        at,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await handle(
+        req("/api/device/heartbeat", device, {
+          ...telemetry,
+          extra: "x".repeat(4096),
+        }),
+        env,
+        at,
+      )
+    ).status,
+    400,
   );
 });

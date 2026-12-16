@@ -121,3 +121,7 @@ As credenciais locais, chaves privadas e binários personalizados nunca devem se
 ### Painel 0.4.0
 
 Consulte [controle remoto, sessao e historico](docs/control-history.md) para os novos recursos, limites e criterios de aceite.
+
+### Inventario da rede 0.5.0
+
+[Descoberta de dispositivos e inventario do roteador](docs/network-inventory.md).

@@ -1,6 +1,79 @@
 import { renderHistory, exportHistory } from "./history-ui.js";
 import { bootReason } from "./boot-ui.js";
+import {
+  renderInventory,
+  parseRouterImport,
+  updateInventoryFreshness,
+} from "./inventory-ui.js";
 const $ = (id) => document.getElementById(id);
+let inventoryData = null,
+  inventoryTime = 0,
+  inventoryRequest = 0,
+  inventoryClock = 0,
+  dashboardConnected = false;
+function inventoryNow() {
+  return (
+    inventoryData.server_time + Math.max(0, performance.now() - inventoryClock)
+  );
+}
+function ageInventory() {
+  if (inventoryData)
+    updateInventoryFreshness(
+      $("inventory-results"),
+      inventoryData,
+      inventoryNow(),
+      dashboardConnected,
+    );
+}
+function showInventory() {
+  if (!inventoryData) return;
+  renderInventory(
+    $("inventory-results"),
+    inventoryData,
+    $("inventory-search").value,
+    async (item) => {
+      if (!authenticated || demo) return;
+      const alias = window.prompt("Nome do dispositivo", item.alias || "");
+      if (alias === null) return;
+      try {
+        await api("/api/inventory/alias", {
+          network: inventoryData.scope.network,
+          ip: item.ip,
+          mac: item.mac,
+          alias,
+        });
+        await loadInventory(true);
+      } catch (e) {
+        set("inventory-message", e.message);
+      }
+    },
+    inventoryNow(),
+    dashboardConnected,
+  );
+}
+async function loadInventory(force = false) {
+  if (
+    !authenticated ||
+    demo ||
+    (!force && inventoryTime && Date.now() - inventoryTime < 120000)
+  )
+    return;
+  const current = ++inventoryRequest;
+  try {
+    const data = await api("/api/inventory");
+    if (current !== inventoryRequest || !authenticated || demo) return;
+    inventoryData = data;
+    inventoryTime = Date.now();
+    inventoryClock = performance.now();
+    showInventory();
+  } catch (e) {
+    if (current !== inventoryRequest) return;
+    inventoryData = null;
+    set("inventory-results", "Inventário indisponível.");
+    if (e.status === 401) resetView();
+  }
+}
+
 let demo = false,
   historyData = null,
   historyTime = 0,
@@ -225,6 +298,13 @@ async function api(path, body) {
 function resetView() {
   generation++;
   historyRequest++;
+  inventoryRequest++;
+  inventoryData = null;
+  inventoryTime = 0;
+  $("inventory-results").replaceChildren();
+  $("inventory-search").value = "";
+  $("router-json").value = "";
+  set("inventory-message", "");
   clearInterval(timer);
   authenticated = false;
   demo = false;
@@ -288,17 +368,22 @@ async function refresh() {
     const data = await api("/api/dashboard");
     if (current !== generation) return;
     authenticated = true;
+    dashboardConnected = !!data.connected;
+    ageInventory();
     render(data);
     $("login").hidden = true;
     $("dashboard").hidden = false;
     $("logout").hidden = false;
     void loadHistory();
+    void loadInventory();
   } catch (e) {
     if (current !== generation) return;
     if (e.status === 401) {
       resetView();
       return;
     }
+    dashboardConnected = false;
+    ageInventory();
     if (!authenticated) {
       set("login-error", e.message);
       return;
@@ -340,6 +425,10 @@ $("auth").addEventListener("submit", async (event) => {
 });
 $("demo").addEventListener("click", () => {
   demo = true;
+  inventoryRequest++;
+  inventoryData = null;
+  inventoryTime = 0;
+  set("inventory-results", "Inventário real disponível após login.");
   authenticated = false;
   historyRequest++;
   historyData = null;
@@ -353,6 +442,7 @@ $("demo").addEventListener("click", () => {
 $("refresh").addEventListener("click", () => {
   void refresh();
   void loadHistory(true);
+  void loadInventory(true);
 });
 $("logout").addEventListener("click", async () => {
   if (!demo) {
@@ -417,6 +507,29 @@ $("power-form").addEventListener("submit", async (event) => {
   } catch (e) {
     set("power-message", e.message);
   }
+});
+$("inventory-refresh").addEventListener(
+  "click",
+  () => void loadInventory(true),
+);
+$("inventory-search").addEventListener("input", showInventory);
+$("router-import").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!authenticated || demo) return;
+  try {
+    const body = parseRouterImport($("router-json").value);
+    await api("/api/inventory/router", body);
+    event.target.reset();
+    set("inventory-message", "Registros importados.");
+    await loadInventory(true);
+  } catch (e) {
+    set("inventory-message", e.message);
+  }
+});
+setInterval(ageInventory, 1000);
+window.addEventListener("offline", () => {
+  dashboardConnected = false;
+  ageInventory();
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});

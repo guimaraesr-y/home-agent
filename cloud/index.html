@@ -122,6 +122,42 @@
             <p id="power-message" role="status"></p>
           </details>
         </section>
+        <section class="panel inventory">
+          <div class="section-title">
+            <h2>Dispositivos da rede</h2>
+            <button id="inventory-refresh">Atualizar lista</button>
+          </div>
+          <p class="muted">
+            Inventário de aparelhos observados pelo ESP e registros adicionais
+            do roteador. Uma entrada ARP não comprova conexão atual.
+          </p>
+          <label for="inventory-search">Buscar dispositivos</label>
+          <input
+            id="inventory-search"
+            type="search"
+            placeholder="Nome, IP, MAC ou segmento"
+          />
+          <div id="inventory-results" aria-live="polite"></div>
+          <details>
+            <summary>Importar outros segmentos do roteador</summary>
+            <p class="muted">
+              Importação manual de até 30 registros por vez, inclusive rede de
+              convidados. Use dados obtidos no seu roteador, não senhas. O
+              inventário importado é histórico, não monitoramento em tempo real.
+            </p>
+            <form id="router-import">
+              <label for="router-json">Lista JSON</label
+              ><textarea
+                id="router-json"
+                rows="5"
+                required
+                placeholder='[{"ip":"192.168.2.10","mac":"02:00:00:00:00:01","name":"TV","vendor":"","connection":"Wi-Fi","segment":"Convidados"}]'
+              ></textarea
+              ><button>Importar</button>
+            </form>
+          </details>
+          <p id="inventory-message" role="status"></p>
+        </section>
         <div class="layout">
           <section class="panel">
             <div class="section-title">

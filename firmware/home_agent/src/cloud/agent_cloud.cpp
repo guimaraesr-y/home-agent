@@ -45,9 +45,13 @@ void Agent::serviceCloud(uint32_t now) {
     return;
   }
 
-  const String payload = monitoringJson();
+  inventory.configure(pack(WiFi.localIP()), pack(WiFi.subnetMask()), now);
+  String payload = monitoringJson();
+  payload.remove(payload.length() - 1);
+  appendInventory(payload);
+  payload += "}";
 
-  if (payload.length() > 1024) {
+  if (payload.length() > 2048) {
     cloudStatus = "invalid_payload";
     cloudRetry.completed(now, false);
     return;
@@ -71,7 +75,7 @@ void Agent::serviceCloud(uint32_t now) {
     if (http.begin(client, url)) {
       const char* headers[] = {"X-Home-Command"};
       http.collectHeaders(headers, 1);
-      http.setUserAgent("HomeAgent/0.4.1");
+      http.setUserAgent("HomeAgent/0.5.0");
       http.addHeader("Content-Type", "application/json");
       http.addHeader("Authorization", String("Bearer ") + HOME_CLOUD_TOKEN);
       success = http.POST(payload) == 204;
@@ -89,6 +93,7 @@ void Agent::serviceCloud(uint32_t now) {
 
   if (success) {
     internetSamples.clear();
+    inventory.delivered();
   } else if (WiFi.status() == WL_CONNECTED && icmp.ping(WiFi.gatewayIP()) &&
              !tcpProbe(IPAddress(1, 1, 1, 1), 443) && !tcpProbe(IPAddress(8, 8, 8, 8), 443)) {
     internetSamples.add(static_cast<uint32_t>(time(nullptr) / 60));
