@@ -42,3 +42,5 @@ Migration 0003 adiciona boot_events (retencao de 90 dias, preservando o boot cor
 Motivos: inicializacao por alimentacao, reset externo, watchdog de hardware/software, excecao, reinicio de software, deep sleep, desconhecido. Inicializacao por alimentacao indica o que o SDK reportou, nao a causa eletrica da residencia. Um desligamento manual, desconexao USB ou falha na fonte pode produzir o mesmo relato. Software restart pode ser OTA, mas nao prova atualizacao. O painel mostra a causa atual e a lista de boots observados no periodo. Nenhuma queda eletrica e criada automaticamente a partir desses dados.
 
 Para rollout do 0.4.1, aplicar as migrations 0002 e 0003 antes do deploy; manter compatibilidade com 0.3.x e 0.4.0. Validar em hardware apos OTA. A causa de reset e a estabilidade real ainda precisam de testes fisicos.
+
+O contador registra todas as transicoes de boot observadas, inclusive varias no mesmo minuto; heartbeats consecutivos do mesmo boot nao incrementam o contador.

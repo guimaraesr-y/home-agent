@@ -8,7 +8,7 @@ export function sampleStatements(db, data, now) {
   return [
     db
       .prepare(
-        "INSERT INTO minute_samples(minute,pc,gateway,internet,uptime_ms,reboot) VALUES(?,?,?,?,?,CASE WHEN EXISTS(SELECT 1 FROM snapshot WHERE id=1 AND (CASE WHEN json_extract(payload,'$.boot_id') IS NOT NULL AND ? IS NOT NULL THEN json_extract(payload,'$.boot_id')!=? ELSE json_extract(payload,'$.uptime_ms')>? AND NOT (json_extract(payload,'$.uptime_ms')>4294900000 AND ?<120000) END)) THEN 1 ELSE 0 END) ON CONFLICT(minute) DO UPDATE SET pc=excluded.pc,gateway=excluded.gateway,internet=excluded.internet,uptime_ms=excluded.uptime_ms,reboot=max(minute_samples.reboot,excluded.reboot)",
+        "INSERT INTO minute_samples(minute,pc,gateway,internet,uptime_ms,reboot) VALUES(?,?,?,?,?,CASE WHEN EXISTS(SELECT 1 FROM snapshot WHERE id=1 AND (CASE WHEN json_extract(payload,'$.boot_id') IS NOT NULL AND ? IS NOT NULL THEN json_extract(payload,'$.boot_id')!=? ELSE json_extract(payload,'$.uptime_ms')>? AND NOT (json_extract(payload,'$.uptime_ms')>4294900000 AND ?<120000) END)) THEN 1 ELSE 0 END) ON CONFLICT(minute) DO UPDATE SET pc=excluded.pc,gateway=excluded.gateway,internet=excluded.internet,uptime_ms=excluded.uptime_ms,reboot=minute_samples.reboot+excluded.reboot",
       )
       .bind(
         minute,
