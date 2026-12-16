@@ -46,7 +46,7 @@ void Agent::health() {
 
   String body =
       String(
-          "{\"agent\":\"home-agent\",\"version\":\"0.4.0\",\"online\":true,\"pc_observation\":\"") +
+          "{\"agent\":\"home-agent\",\"version\":\"0.4.1\",\"online\":true,\"pc_observation\":\"") +
       observation + "\",\"mode\":\"" + (policy.enabled() ? "auto" : "manual") + "\",\"state\":\"" +
       policy.state(millis()) + "\",\"attempts\":" + String(policy.attempts()) +
       ",\"send_failures\":" + String(policy.failures()) +

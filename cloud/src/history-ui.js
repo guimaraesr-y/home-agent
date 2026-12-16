@@ -1,3 +1,4 @@
+import { renderBoots } from "./boot-ui.js";
 const minute = 60000;
 const label = (ms) =>
   new Date(ms).toLocaleString("pt-BR", {
@@ -6,8 +7,12 @@ const label = (ms) =>
     hour: "2-digit",
     minute: "2-digit",
   });
-const duration = (n) =>
-  n < 60 ? Math.round(n) + " min" : (n / 60).toFixed(1) + " h";
+const duration = (n) => {
+  const whole = Math.round(n);
+  const hours = Math.floor(whole / 60),
+    mins = whole % 60;
+  return hours ? hours + " h " + mins + " min" : whole + " min";
+};
 const rows = [
   {
     label: "Internet / conectividade externa",
@@ -48,6 +53,7 @@ function chart(parent, name, buckets, values, legends) {
       sum = v.reduce((a, x) => a + x, 0);
     const col = document.createElement("div");
     col.className = "chart-column";
+    col.style.flexGrow = String(b.minutes);
     col.title =
       label(b.start_ms) +
       " | " +
@@ -75,8 +81,11 @@ function chart(parent, name, buckets, values, legends) {
   times.className = "chart-times";
   times.textContent = buckets.length
     ? label(buckets[0].start_ms) +
-      " ? " +
-      label(buckets[buckets.length - 1].start_ms)
+      " a " +
+      label(
+        buckets[buckets.length - 1].start_ms +
+          buckets[buckets.length - 1].minutes * minute,
+      )
     : "";
   section.append(title, track, times, legend);
   parent.append(section);
@@ -122,6 +131,13 @@ export function renderHistory(data, parent, removePower) {
   const gapTitle = document.createElement("h3");
   gapTitle.textContent = "Lacunas de comunicação";
   log.append(gapTitle);
+  if (!data.gaps?.length) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = "Nenhuma lacuna encerrada registrada no período.";
+    log.append(p);
+  }
+
   for (const gap of data.gaps || []) {
     const p = document.createElement("p");
     p.className = "power-entry";
@@ -148,6 +164,7 @@ export function renderHistory(data, parent, removePower) {
     }
     log.append(p);
   }
+  renderBoots(log, data.boot_events || []);
   parent.append(log);
 }
 export function exportHistory(data) {

@@ -12,7 +12,9 @@ const root = new URL(
 const device = "d".repeat(40),
   panel = "p".repeat(40);
 const payload = {
-  version: "0.4.0",
+  version: "0.4.1",
+  boot_id: "0123456789abcdef",
+  reset_reason: "software_restart",
   control: true,
   uptime_ms: 1234,
   free_heap: 36000,
@@ -54,6 +56,14 @@ test("built Worker, real local D1 and PWA", async (t) => {
     await db.prepare(sql).run();
   for (const sql of readFileSync(
     new URL("../migrations/0002_control_history.sql", import.meta.url),
+    "utf8",
+  )
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean))
+    await db.prepare(sql).run();
+  for (const sql of readFileSync(
+    new URL("../migrations/0003_boot_diagnostics.sql", import.meta.url),
     "utf8",
   )
     .split(";")
@@ -104,6 +114,7 @@ test("built Worker, real local D1 and PWA", async (t) => {
   await page.locator("#dashboard").waitFor({ state: "visible" });
   assert.equal(await page.locator("#pc").textContent(), "Disponível");
   assert.equal(await page.locator("#agent").textContent(), "Online");
+  assert.match(await page.locator("#boot-reason").textContent(), /software/);
   assert.match(await page.locator("#targets").textContent(), /nas/);
   assert.equal(
     await page.evaluate(() => localStorage.length + sessionStorage.length),

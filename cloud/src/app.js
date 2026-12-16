@@ -1,4 +1,5 @@
 import { renderHistory, exportHistory } from "./history-ui.js";
+import { bootReason } from "./boot-ui.js";
 const $ = (id) => document.getElementById(id);
 let demo = false,
   historyData = null,
@@ -42,6 +43,13 @@ function render(data) {
     fresh = data.connected;
   const cmds = data.commands || [];
   const busy = cmds.some((c) => ["queued", "dispatched"].includes(c.status));
+  if (
+    !sending &&
+    cmds.length &&
+    !busy &&
+    $("command-message").textContent.includes("Aguarde")
+  )
+    set("command-message", "Resultado registrado no histórico de comandos.");
   const enabled = fresh && !!t?.control && !demo && !busy && !sending;
   $("wake").disabled = !enabled;
   $("enable-auto").disabled = !enabled || t?.mode === "auto";
@@ -99,6 +107,12 @@ function render(data) {
   );
   set("agent", fresh ? "Online" : "Sem sinal", fresh ? "good" : "bad");
   set("version", t ? "ESP8266 · v" + t.version : "ESP8266");
+  set(
+    "boot-reason",
+    fresh && t?.boot_id
+      ? bootReason(t.reset_reason)
+      : "Causa do boot desconhecida",
+  );
   set(
     "pc",
     fresh ? status(t?.pc_observation) : "Desconhecido",

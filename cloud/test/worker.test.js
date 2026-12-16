@@ -19,6 +19,12 @@ function fixture() {
       "utf8",
     ),
   );
+  sql.exec(
+    readFileSync(
+      new URL("../migrations/0003_boot_diagnostics.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   const db = {
     prepare(query) {
       const s = sql.prepare(query);
@@ -439,4 +445,62 @@ test("historical minutes, backfilled failure evidence, gaps, reboot, power inter
   );
   data = await get(1);
   assert.equal(sum(data, "power_outage_ms"), 120000);
+});
+
+test("boot identity detects resets without confusing millis rollover; reason stays diagnostic", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  const first = {
+    ...telemetry,
+    boot_id: "0123456789abcdef",
+    reset_reason: "software_restart",
+    uptime_ms: 4294960000,
+  };
+  const beat = async (data, now) =>
+    handle(req("/api/device/heartbeat", device, data), env, now);
+  assert.equal((await beat(first, at)).status, 204);
+  assert.equal(
+    (await beat({ ...first, uptime_ms: 1000 }, at + 60000)).status,
+    204,
+  );
+  assert.equal(
+    (await beat({ ...first, uptime_ms: 61000 }, at + 120000)).status,
+    204,
+  );
+  const next = {
+    ...first,
+    boot_id: "1123456789abcdef",
+    reset_reason: "power_on",
+    uptime_ms: 120000,
+  };
+  assert.equal((await beat(next, at + 180000)).status, 204);
+  assert.equal(
+    (await beat({ ...next, uptime_ms: 180000 }, at + 240000)).status,
+    204,
+  );
+  const data = await (
+    await handle(panelReq("/api/history?days=1", cookie), env, at + 240001)
+  ).json();
+  assert.equal(data.boot_events.length, 2);
+  assert.equal(data.boot_events[0].reason, "power_on");
+  assert.equal(data.boot_events[0].previous_boot_id, first.boot_id);
+  assert.equal(data.boot_events[0].estimated_start_ms, at + 60000);
+  assert.equal(
+    data.buckets.reduce((n, b) => n + b.reboots, 0),
+    1,
+  );
+  assert.equal(
+    data.buckets.reduce((n, b) => n + b.power_outage_ms, 0),
+    0,
+  );
+  assert.equal(
+    validate({ ...telemetry, boot_id: "<script>", reset_reason: "power_on" })
+      .boot_id,
+    undefined,
+  );
+  assert.equal(
+    validate({ ...telemetry, boot_id: first.boot_id, reset_reason: "invalid" })
+      .boot_id,
+    undefined,
+  );
 });
