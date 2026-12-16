@@ -9,6 +9,8 @@
 #include "../monitor/icmp_probe.h"
 #include "../monitor/home_monitor.h"
 #include "../cloud/cloud_retry.h"
+#include "../cloud/cloud_command.h"
+#include "../cloud/internet_samples.h"
 #include "../ota/ota.h"
 #include "../storage/settings_store.h"
 #include "../wake/wake_policy.h"
@@ -24,12 +26,14 @@ class Agent {
  private:
 #ifdef HOME_AGENT_HOST_TEST
   friend struct AgentNetworkTest;
+  friend struct AgentCommandTest;
 #endif
 
   // Boot and persistence.
   bool selfTest();
   void loadSettings();
   bool apply(Settings next, bool emergency = false);
+  const char* persistSettings(Settings next, bool emergency);
 
   // Wi-Fi provisioning and connection lifecycle.
   void startStation();
@@ -50,6 +54,7 @@ class Agent {
   void monitorHome(uint32_t now);
   String monitoringJson();
   void serviceCloud(uint32_t now);
+  void executeCloudCommand(const CloudCommand& cmd);
 
   // Local HTTP API.
   bool authorized();
@@ -74,6 +79,9 @@ class Agent {
   CloudRetry cloudRetry;
   bool cloudClockStarted = false;
   const char* cloudStatus = "disabled";
+  InternetSamples internetSamples;
+  char cloudAckId[33] = {};
+  const char* cloudAckResult = "";
 
   // Runtime readiness and network state.
   bool configured = false;

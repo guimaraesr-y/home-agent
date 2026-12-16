@@ -12,7 +12,8 @@ const root = new URL(
 const device = "d".repeat(40),
   panel = "p".repeat(40);
 const payload = {
-  version: "0.3.0",
+  version: "0.4.0",
+  control: true,
   uptime_ms: 1234,
   free_heap: 36000,
   rssi: -50,
@@ -45,6 +46,14 @@ test("built Worker, real local D1 and PWA", async (t) => {
   const db = await mf.getD1Database("DB");
   for (const sql of readFileSync(
     new URL("../migrations/0001_monitoring.sql", import.meta.url),
+    "utf8",
+  )
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean))
+    await db.prepare(sql).run();
+  for (const sql of readFileSync(
+    new URL("../migrations/0002_control_history.sql", import.meta.url),
     "utf8",
   )
     .split(";")
@@ -100,6 +109,40 @@ test("built Worker, real local D1 and PWA", async (t) => {
     await page.evaluate(() => localStorage.length + sessionStorage.length),
     0,
   );
+  await page.locator("#history-charts .chart-row").first().waitFor();
+  assert.equal(await page.locator("#history-charts .chart-row").count(), 4);
+  const cookies = await context.cookies();
+  const sessionCookie = cookies.find((c) => c.name === "__Host-home_agent");
+  assert.ok(
+    sessionCookie?.httpOnly &&
+      sessionCookie?.secure &&
+      sessionCookie?.expires > Date.now() / 1000,
+  );
+  assert.equal(
+    await page.evaluate(() => document.cookie.includes("__Host-home_agent")),
+    false,
+  );
+  await page.reload();
+  await page.locator("#dashboard").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#login").isVisible(), false);
+  await page.getByRole("button", { name: "Ligar PC", exact: true }).click();
+  await page.getByText("Na fila", { exact: true }).waitFor();
+  const beat = async (ack) =>
+    fetch(new URL("/api/device/heartbeat", url), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + device,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ...payload, ack }),
+    });
+  const claimed = await beat();
+  const wire = claimed.headers.get("X-Home-Command");
+  assert.match(wire, /^[a-f0-9]{32}:wake:[0-9]{10}$/);
+  await beat({ id: wire.split(":")[0], result: "packet_sent" });
+  await page.getByRole("button", { name: "Atualizar", exact: true }).click();
+  await page.getByText("Confirmado pelo ESP", { exact: true }).waitFor();
+  assert.equal(await page.locator("#wake").isEnabled(), true);
   await page.screenshot({
     path: fileURLToPath(
       new URL("../.cloudflare/preview-dashboard.png", import.meta.url),
@@ -121,6 +164,10 @@ test("built Worker, real local D1 and PWA", async (t) => {
   });
   await page.getByRole("button", { name: "Sair", exact: true }).click();
   await page.locator("#login").waitFor({ state: "visible" });
+  assert.equal(
+    (await context.cookies()).some((c) => c.name === "__Host-home_agent"),
+    false,
+  );
   await page.getByRole("button", { name: "Explorar demonstração" }).click();
   assert.match(await page.locator("#banner").textContent(), /Demonstração/);
   assert.deepEqual(errors, []);

@@ -16,6 +16,9 @@ SKETCH = Path("firmware/home_agent")
 REPORT = ROOT / "build" / "coverage"
 CPP = REPORT / "cpp"
 CPP_SCOPE = {
+    "src/cloud/agent_command.cpp",
+    "src/cloud/internet_samples.h",
+    "src/cloud/cloud_command.h",
     "src/cloud/cloud_retry.h",
     "src/monitor/home_monitor.h",
     "src/network/agent_network.cpp",

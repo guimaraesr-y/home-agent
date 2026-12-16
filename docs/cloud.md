@@ -45,3 +45,5 @@ Copie cloud.example.h para cloud.local.h somente após confirmar o hostname HTTP
 - Só depois: comandos remotos com validade, deduplicação, autorização e confirmação de resultado; histórico de uptime, alertas e configuração de alvos pelo painel.
 
 Nenhum deploy de produção ou atualização física foi realizado nesta etapa. O binário instalado anteriormente permanece em operação.
+
+> Atualizacao 0.4.0: consulte [controle remoto e historico](control-history.md) para o protocolo de comandos, sessao e migration 0002.

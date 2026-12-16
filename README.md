@@ -117,3 +117,7 @@ As credenciais locais, chaves privadas e binários personalizados nunca devem se
 **Home Agent** · Um agente local, pequeno e autônomo.
 
 </div>
+
+### Painel 0.4.0
+
+Consulte [controle remoto, sessao e historico](docs/control-history.md) para os novos recursos, limites e criterios de aceite.

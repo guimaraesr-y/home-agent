@@ -53,28 +53,53 @@ void Agent::serviceCloud(uint32_t now) {
     return;
   }
 
-  // The default receive buffer is retained; no assumption about peer MFLN.
-  BearSSL::X509List trust(HOME_CLOUD_CA_PEM);
-  BearSSL::WiFiClientSecure client;
-  client.setTrustAnchors(&trust);
-  client.setTimeout(4000);
-  HTTPClient http;
-  http.setTimeout(4000);
-  http.setReuse(false);
-  http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
-  const String url = String("https://") + HOME_CLOUD_HOST + "/api/device/heartbeat";
+  CloudCommand command;
   bool success = false;
+  bool accepted = false;
+  {
+    // The default receive buffer is retained; no assumption about peer MFLN.
+    BearSSL::X509List trust(HOME_CLOUD_CA_PEM);
+    BearSSL::WiFiClientSecure client;
+    client.setTrustAnchors(&trust);
+    client.setTimeout(4000);
+    HTTPClient http;
+    http.setTimeout(4000);
+    http.setReuse(false);
+    http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+    const String url = String("https://") + HOME_CLOUD_HOST + "/api/device/heartbeat";
 
-  if (http.begin(client, url)) {
-    http.addHeader("Content-Type", "application/json");
-    http.addHeader("Authorization", String("Bearer ") + HOME_CLOUD_TOKEN);
-    success = http.POST(payload) == 204;
-    http.end();
+    if (http.begin(client, url)) {
+      const char* headers[] = {"X-Home-Command"};
+      http.collectHeaders(headers, 1);
+      http.setUserAgent("HomeAgent/0.4.0");
+      http.addHeader("Content-Type", "application/json");
+      http.addHeader("Authorization", String("Bearer ") + HOME_CLOUD_TOKEN);
+      success = http.POST(payload) == 204;
+
+      if (success) {
+        accepted = parseCloudCommand(http.header("X-Home-Command").c_str(),
+                                     static_cast<uint32_t>(time(nullptr)), command);
+      }
+
+      http.end();
+    }
+
+    client.stop();
   }
 
-  client.stop();
+  if (success) {
+    internetSamples.clear();
+  } else if (WiFi.status() == WL_CONNECTED && icmp.ping(WiFi.gatewayIP()) &&
+             !tcpProbe(IPAddress(1, 1, 1, 1), 443) && !tcpProbe(IPAddress(8, 8, 8, 8), 443)) {
+    internetSamples.add(static_cast<uint32_t>(time(nullptr) / 60));
+  }
+
   cloudStatus = success ? "connected" : "delivery_failed";
   cloudRetry.completed(millis(), success);
+
+  if (accepted && command.expires > static_cast<uint32_t>(time(nullptr))) {
+    executeCloudCommand(command);
+  }
 #else
   (void)now;
 #endif
