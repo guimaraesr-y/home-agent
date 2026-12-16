@@ -13,6 +13,12 @@ function fixture() {
       "utf8",
     ),
   );
+  sql.exec(
+    readFileSync(
+      new URL("../migrations/0002_control_history.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   const db = {
     prepare(query) {
       const s = sql.prepare(query);
@@ -176,4 +182,261 @@ test("history bounded and API never cached", async () => {
   const result = await handle(req("/api/dashboard", panel), env, 210);
   assert.equal(result.headers.get("Cache-Control"), "no-store");
   assert.equal((await result.json()).events.length, 50);
+});
+
+const at = 1800000000000;
+function panelReq(path, cookie, body, origin = "https://home.invalid") {
+  return new Request("https://home.invalid" + path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: {
+      Cookie: cookie || "",
+      Origin: origin,
+      "Content-Type": "application/json",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+async function session(env, now = at) {
+  const response = await handle(
+    panelReq("/api/session", "", { token: panel }),
+    env,
+    now,
+  );
+  assert.equal(response.status, 204);
+  const header = response.headers.get("Set-Cookie");
+  assert.match(header, /HttpOnly/);
+  assert.match(header, /Secure/);
+  assert.match(header, /SameSite=Strict/);
+  assert.match(header, /Max-Age=2592000/);
+  assert.ok(!header.includes(panel));
+  return header.split(";")[0];
+}
+test("persistent session, strict origin, rotation and revocation", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  assert.equal(
+    (await handle(panelReq("/api/dashboard", cookie), env, at + 1000)).status,
+    200,
+  );
+  assert.equal(
+    (await handle(panelReq("/api/history", cookie), env, at + 1000)).status,
+    200,
+  );
+  assert.equal(
+    (await handle(panelReq("/api/session", "", { token: device }), env, at))
+      .status,
+    401,
+  );
+  assert.equal(
+    (
+      await handle(
+        panelReq("/api/logout", cookie, {}, "https://evil.invalid"),
+        env,
+        at,
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await handle(
+        panelReq("/api/dashboard", cookie),
+        { ...env, PANEL_TOKEN: "r".repeat(40) },
+        at,
+      )
+    ).status,
+    401,
+  );
+  assert.equal(
+    (await handle(panelReq("/api/dashboard", cookie), env, at + 30 * 86400000))
+      .status,
+    401,
+  );
+  assert.equal(
+    (await handle(panelReq("/api/logout", cookie, {}), env, at + 2000)).status,
+    204,
+  );
+  assert.equal(
+    (await handle(panelReq("/api/dashboard", cookie), env, at + 3000)).status,
+    401,
+  );
+});
+test("commands require a session, supported fresh device, strict allowlist and single active slot", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  const post = (action, now = at) =>
+    handle(panelReq("/api/commands", cookie, { action }), env, now);
+  assert.equal((await post("wake")).status, 409);
+  await handle(req("/api/device/heartbeat", device, telemetry), env, at);
+  assert.equal((await post("wake")).status, 409);
+  await handle(
+    req("/api/device/heartbeat", device, { ...telemetry, control: true }),
+    env,
+    at,
+  );
+  assert.equal(
+    (await handle(req("/api/commands", panel, { action: "wake" }), env, at))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await handle(panelReq("/api/commands", "", { action: "wake" }), env, at))
+      .status,
+    401,
+  );
+  assert.equal(
+    (
+      await handle(
+        panelReq(
+          "/api/commands",
+          cookie,
+          { action: "wake" },
+          "https://evil.invalid",
+        ),
+        env,
+        at,
+      )
+    ).status,
+    403,
+  );
+  assert.equal((await post("shell")).status, 400);
+  const res = await post("manual");
+  assert.equal(res.status, 202);
+  const { command } = await res.json();
+  assert.equal((await post("wake")).status, 409);
+  const beat = async (now, ack) =>
+    handle(
+      req("/api/device/heartbeat", device, {
+        ...telemetry,
+        control: true,
+        ack,
+      }),
+      env,
+      now,
+    );
+  const first = await beat(at + 30000);
+  assert.equal(
+    first.headers.get("X-Home-Command"),
+    command.id + ":manual:" + Math.floor(command.expires_at / 1000),
+  );
+  assert.equal(
+    (
+      await beat(at + 60000, { id: command.id, result: "packet_sent" })
+    ).headers.get("X-Home-Command"),
+    null,
+  );
+  let data = await (
+    await handle(panelReq("/api/dashboard", cookie), env, at + 60001)
+  ).json();
+  assert.equal(data.commands[0].status, "dispatched");
+  await beat(at + 90000, { id: command.id, result: "mode_persisted" });
+  data = await (
+    await handle(panelReq("/api/dashboard", cookie), env, at + 90001)
+  ).json();
+  assert.equal(data.commands[0].status, "confirmed");
+  assert.equal((await post("wake", at + 200000)).status, 409);
+});
+test("lost delivery expires uncertain and is not replayed, queued expiration is distinct", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  const beat = (now) =>
+    handle(
+      req("/api/device/heartbeat", device, { ...telemetry, control: true }),
+      env,
+      now,
+    );
+  await beat(at);
+  let r = await handle(
+    panelReq("/api/commands", cookie, { action: "wake" }),
+    env,
+    at,
+  );
+  const { command } = await r.json();
+  assert.equal(r.status, 202);
+  assert.match(
+    (await beat(at + 30000)).headers.get("X-Home-Command"),
+    new RegExp(command.id),
+  );
+  assert.equal((await beat(at + 120001)).headers.get("X-Home-Command"), null);
+  let data = await (
+    await handle(panelReq("/api/dashboard", cookie), env, at + 120001)
+  ).json();
+  assert.equal(data.commands[0].status, "uncertain");
+  r = await handle(
+    panelReq("/api/commands", cookie, { action: "auto" }),
+    env,
+    at + 120002,
+  );
+  assert.equal(r.status, 202);
+  await beat(at + 240003);
+  data = await (
+    await handle(panelReq("/api/dashboard", cookie), env, at + 240004)
+  ).json();
+  assert.equal(data.commands[0].status, "expired");
+});
+test("historical minutes, backfilled failure evidence, gaps, reboot, power interval union and removal", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  const m = Math.floor(at / 60000);
+  await handle(
+    req("/api/device/heartbeat", device, { ...telemetry, uptime_ms: 120000 }),
+    env,
+    at,
+  );
+  await handle(
+    req("/api/device/heartbeat", device, {
+      ...telemetry,
+      uptime_ms: 100,
+      pc_observation: "unreachable",
+      internet_failures: [m, m + 1, m + 1, m + 2, m + 9, m - 2000],
+    }),
+    env,
+    at + 4 * 60000,
+  );
+  const now = at + 4 * 60000 + 1000;
+  const power = async (start, end) =>
+    handle(
+      panelReq("/api/power-events", cookie, { start_ms: start, end_ms: end }),
+      env,
+      now,
+    );
+  const a = await power(at + 60000, at + 180000),
+    b = await power(at + 120000, at + 240000);
+  assert.equal(a.status, 201);
+  assert.equal(b.status, 201);
+  assert.equal((await power(now, now + 1000)).status, 400);
+  const get = async (days) =>
+    (
+      await handle(panelReq("/api/history?days=" + days, cookie), env, now)
+    ).json();
+  const sum = (data, k) => data.buckets.reduce((n, x) => n + x[k], 0);
+  let data = await get(1);
+  assert.equal(sum(data, "minutes"), 1440);
+  assert.equal(sum(data, "internet_up"), 2);
+  assert.equal(sum(data, "internet_down"), 2);
+  assert.equal(sum(data, "pc_up"), 1);
+  assert.equal(sum(data, "pc_down"), 1);
+  assert.equal(sum(data, "reboots"), 1);
+  assert.equal(sum(data, "power_outage_ms"), 180000);
+  assert.equal(data.gaps.length, 1);
+  assert.equal(data.gaps[0].reboot_observed, true);
+  assert.equal(sum(await get(7), "minutes"), 10080);
+  assert.equal(sum(await get(30), "minutes"), 43200);
+  assert.equal(
+    (await handle(panelReq("/api/history?days=90", cookie), env, now)).status,
+    400,
+  );
+  const event = await b.json();
+  assert.equal(
+    (
+      await handle(
+        panelReq("/api/power-events/remove", cookie, { id: event.id }),
+        env,
+        now,
+      )
+    ).status,
+    200,
+  );
+  data = await get(1);
+  assert.equal(sum(data, "power_outage_ms"), 120000);
 });

@@ -65,7 +65,7 @@ void Agent::monitorHome(uint32_t now) {
 
 String Agent::monitoringJson() {
   const uint32_t now = millis();
-  String result = String("{\"version\":\"0.3.0\",\"uptime_ms\":") + String(now) +
+  String result = String("{\"version\":\"0.4.0\",\"uptime_ms\":") + String(now) +
                   ",\"rssi\":" + String(WiFi.RSSI()) +
                   ",\"free_heap\":" + String(ESP.getFreeHeap()) + ",\"mode\":\"" +
                   (policy.enabled() ? "auto" : "manual") + "\",\"pc_observation\":\"" +
@@ -88,7 +88,24 @@ String Agent::monitoringJson() {
               "\",\"age_ms\":" + String(homeMonitor.age(i + 1, now)) + "}";
   }
 
-  result += String("],\"cloud_status\":\"") + cloudStatus + "\"}";
+  result += String("],\"cloud_status\":\"") + cloudStatus + "\",\"control\":true";
+
+  if (cloudAckId[0]) {
+    result +=
+        String(",\"ack\":{\"id\":\"") + cloudAckId + "\",\"result\":\"" + cloudAckResult + "\"}";
+  }
+
+  result += ",\"internet_failures\":[";
+
+  for (size_t i = 0; i < internetSamples.count(); ++i) {
+    if (i) {
+      result += ",";
+    }
+
+    result += String(internetSamples.at(i));
+  }
+
+  result += "]}";
   return result;
 }
 }  // namespace home_agent

@@ -1,3 +1,18 @@
+import { hasSession, login, logout, sameOrigin } from "./session.js";
+import {
+  parseAck,
+  expireCommands,
+  acknowledge,
+  claim,
+  enqueue,
+  recentCommands,
+} from "./control.js";
+import {
+  sampleStatements,
+  history,
+  recordPower,
+  removePower,
+} from "./history.js";
 const STATES = new Set([
   "reachable",
   "unreachable",
@@ -78,6 +93,7 @@ export function validate(input) {
     clean.push({ id: t.id, state: t.state, age_ms: t.age_ms });
   }
   return {
+    control: input.control === true,
     version,
     uptime_ms,
     free_heap,
@@ -125,8 +141,23 @@ async function readBody(request) {
 async function heartbeat(request, env, now) {
   if (!(await authorized(request, env.DEVICE_TOKEN)))
     return json({ error: "unauthorized" }, 401);
-  const data = validate(await readBody(request));
+  const input = await readBody(request);
+  const data = validate(input);
   if (!data) return json({ error: "invalid_telemetry" }, 400);
+  data.internet_failures = Array.isArray(input.internet_failures)
+    ? [
+        ...new Set(
+          input.internet_failures
+            .slice(0, 32)
+            .filter(
+              (m) =>
+                Number.isSafeInteger(m) &&
+                m >= Math.floor(now / 60000) - 1440 &&
+                m < Math.floor(now / 60000),
+            ),
+        ),
+      ]
+    : [];
   const payload = JSON.stringify(data);
   const signature = JSON.stringify([
     data.version,
@@ -136,6 +167,7 @@ async function heartbeat(request, env, now) {
     data.targets.map((t) => [t.id, t.state]),
   ]);
   await env.DB.batch([
+    ...sampleStatements(env.DB, data, now),
     env.DB.prepare(
       "INSERT INTO events(observed_at,payload) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM snapshot WHERE id=1 AND signature=?)",
     ).bind(now, payload, signature),
@@ -146,13 +178,22 @@ async function heartbeat(request, env, now) {
       "DELETE FROM events WHERE id IN (SELECT id FROM events ORDER BY id DESC LIMIT -1 OFFSET 200)",
     ),
   ]);
-  return new Response(null, {
-    status: 204,
-    headers: { "Cache-Control": "no-store" },
-  });
+  const headers = { "Cache-Control": "no-store" };
+  if (data.control) {
+    await expireCommands(env.DB, now);
+    await acknowledge(env.DB, parseAck(input.ack), now);
+    const cmd = await claim(env.DB, now);
+    if (cmd)
+      headers["X-Home-Command"] =
+        cmd.id + ":" + cmd.action + ":" + Math.floor(cmd.expires_at / 1000);
+  }
+  return new Response(null, { status: 204, headers });
 }
 async function dashboard(request, env, now) {
-  if (!(await authorized(request, env.PANEL_TOKEN)))
+  if (
+    !(await authorized(request, env.PANEL_TOKEN)) &&
+    !(await hasSession(request, env, now))
+  )
     return json({ error: "unauthorized" }, 401);
   const [row, result] = await Promise.all([
     env.DB.prepare(
@@ -167,6 +208,7 @@ async function dashboard(request, env, now) {
     connected: !!row && now - row.observed_at <= 90000,
     last_seen: row?.observed_at ?? null,
     telemetry: row ? JSON.parse(row.payload) : null,
+    commands: await recentCommands(env.DB, now),
     events: result.results.map((r) => ({
       observed_at: r.observed_at,
       telemetry: JSON.parse(r.payload),
@@ -187,6 +229,62 @@ export async function handle(request, env, now = Date.now()) {
         return await heartbeat(request, env, now);
       if (path === "/api/dashboard" && request.method === "GET")
         return await dashboard(request, env, now);
+      if (
+        request.method === "POST" &&
+        path.startsWith("/api/") &&
+        !sameOrigin(request)
+      )
+        return json({ error: "origin_denied" }, 403);
+      if (path === "/api/session" && request.method === "POST") {
+        const body = await readBody(request);
+        if (
+          !body ||
+          !configuredToken(body.token) ||
+          !(await authorized(
+            new Request(request.url, {
+              headers: { Authorization: "Bearer " + body.token },
+            }),
+            env.PANEL_TOKEN,
+          ))
+        )
+          return json({ error: "unauthorized" }, 401);
+        return await login(env, now);
+      }
+      if (path === "/api/logout" && request.method === "POST")
+        return await logout(request, env);
+      if (path === "/api/commands" && request.method === "POST") {
+        if (!(await hasSession(request, env, now)))
+          return json({ error: "unauthorized" }, 401);
+        const body = await readBody(request);
+        const result = await enqueue(env.DB, body?.action, now);
+        return json(result, result.status);
+      }
+      if (path === "/api/history" && request.method === "GET") {
+        if (!(await hasSession(request, env, now)))
+          return json({ error: "unauthorized" }, 401);
+        const result = await history(
+          env.DB,
+          Number(new URL(request.url).searchParams.get("days") || 1),
+          now,
+        );
+        return result ? json(result) : json({ error: "invalid_range" }, 400);
+      }
+      if (path === "/api/power-events/remove" && request.method === "POST") {
+        if (!(await hasSession(request, env, now)))
+          return json({ error: "unauthorized" }, 401);
+        const body = await readBody(request);
+        return (await removePower(env.DB, body?.id))
+          ? json({ removed: true })
+          : json({ error: "not_found" }, 404);
+      }
+      if (path === "/api/power-events" && request.method === "POST") {
+        if (!(await hasSession(request, env, now)))
+          return json({ error: "unauthorized" }, 401);
+        const result = await recordPower(env.DB, await readBody(request), now);
+        return result
+          ? json(result, 201)
+          : json({ error: "invalid_interval" }, 400);
+      }
       return json({ error: "not_found" }, 404);
     } catch {
       return json({ error: "service_unavailable" }, 503);

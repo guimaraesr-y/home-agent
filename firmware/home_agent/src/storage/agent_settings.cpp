@@ -50,23 +50,20 @@ void Agent::loadSettings() {
   }
 }
 
-bool Agent::apply(Settings next, bool emergency) {
+const char* Agent::persistSettings(Settings next, bool emergency) {
   if (!validTarget(next)) {
-    error(400, "invalid_target");
-    return false;
+    return "invalid_target";
   }
 
   if (!emergency && configWritten && static_cast<uint32_t>(millis() - lastWrite) < 5000 &&
       !sameConfig(settings, next)) {
-    error(429, "configuration_rate_limited");
-    return false;
+    return "configuration_rate_limited";
   }
 
   if (!store.save(next)) {
     storageFault = true;
     policy.setAuto(false);
-    error(503, "persistence_failed");
-    return false;
+    return "persistence_failed";
   }
 
   if (!sameConfig(settings, next)) {
@@ -77,7 +74,21 @@ bool Agent::apply(Settings next, bool emergency) {
   settings = next;
   storageFault = false;
   monitorValid = true;
-  return true;
+  return nullptr;
+}
+
+bool Agent::apply(Settings next, bool emergency) {
+  const char* failure = persistSettings(next, emergency);
+
+  if (!failure) {
+    return true;
+  }
+
+  const int status = !strcmp(failure, "invalid_target")
+                         ? 400
+                         : (!strcmp(failure, "configuration_rate_limited") ? 429 : 503);
+  error(status, failure);
+  return false;
 }
 
 }  // namespace home_agent

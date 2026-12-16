@@ -69,6 +69,58 @@
             ><small id="signal">—</small>
           </article>
         </div>
+        <section class="panel controls">
+          <div class="section-title">
+            <h2>Controle do computador</h2>
+            <span class="pill" id="control-status">AGUARDANDO</span>
+          </div>
+          <p class="muted">
+            Ações executadas pelo ESP. O envio do pacote Wake-on-LAN não
+            comprova que o computador iniciou.
+          </p>
+          <div class="control-buttons">
+            <button class="primary" id="wake" disabled>Ligar PC</button
+            ><button id="enable-auto" disabled>Habilitar automático</button
+            ><button id="disable-auto" disabled>Desabilitar automático</button>
+          </div>
+          <p id="command-message" role="status"></p>
+          <div id="commands" class="rows"></div>
+        </section>
+        <section class="panel history">
+          <div class="section-title">
+            <h2>Histórico de disponibilidade</h2>
+            <div class="control-buttons">
+              <select id="history-days" aria-label="Período">
+                <option value="1">24 horas</option>
+                <option value="7">7 dias</option>
+                <option value="30">30 dias</option></select
+              ><button id="history-export" disabled>CSV</button>
+            </div>
+          </div>
+          <p class="muted">
+            Amostras por minuto, agrupadas por hora ou dia. Lacunas não
+            equivalem a quedas confirmadas. Histórico a partir da ativação desta
+            versão.
+          </p>
+          <div id="history-charts" aria-live="polite"></div>
+          <details>
+            <summary>Anotar queda de energia confirmada</summary>
+            <form id="power-form">
+              <label
+                >Início<input
+                  required
+                  type="datetime-local"
+                  id="power-start" /></label
+              ><label
+                >Fim<input
+                  required
+                  type="datetime-local"
+                  id="power-end" /></label
+              ><button>Registrar queda</button>
+            </form>
+            <p id="power-message" role="status"></p>
+          </details>
+        </section>
         <div class="layout">
           <section class="panel">
             <div class="section-title">
@@ -91,8 +143,9 @@
         <section class="panel note">
           <h2>Controle local preservado</h2>
           <p>
-            O modo automático continua funcionando sem internet. O acionamento
-            remoto será liberado após a validação da comunicação segura no ESP.
+            O modo automático continua funcionando sem internet. Uma queda de
+            energia exige confirmação independente; o ESP sozinho não distingue
+            falta de energia de perda de Wi-Fi ou internet.
           </p>
         </section>
       </section>

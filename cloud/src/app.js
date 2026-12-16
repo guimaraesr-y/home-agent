@@ -1,6 +1,11 @@
+import { renderHistory, exportHistory } from "./history-ui.js";
 const $ = (id) => document.getElementById(id);
-let token = "",
-  demo = false,
+let demo = false,
+  historyData = null,
+  historyTime = 0,
+  historyRequest = 0,
+  authenticated = false,
+  sending = false,
   timer,
   generation = 0;
 const status = (v) =>
@@ -35,6 +40,55 @@ function row(parent, name, detail, tag) {
 function render(data) {
   const t = data.telemetry,
     fresh = data.connected;
+  const cmds = data.commands || [];
+  const busy = cmds.some((c) => ["queued", "dispatched"].includes(c.status));
+  const enabled = fresh && !!t?.control && !demo && !busy && !sending;
+  $("wake").disabled = !enabled;
+  $("enable-auto").disabled = !enabled || t?.mode === "auto";
+  $("disable-auto").disabled = !enabled || t?.mode === "manual";
+  set(
+    "control-status",
+    demo
+      ? "DEMO"
+      : !fresh
+        ? "SEM SINAL"
+        : !t?.control
+          ? "ATUALIZE O ESP"
+          : busy
+            ? "COMANDO PENDENTE"
+            : "DISPONÍVEL",
+  );
+  $("commands").replaceChildren();
+  const actionName = {
+    wake: "Ligar PC",
+    auto: "Habilitar automático",
+    manual: "Desabilitar automático",
+  };
+  const resultName = {
+    queued: "Na fila",
+    dispatched: "Enviado ao ESP",
+    confirmed: "Confirmado pelo ESP",
+    failed: "Falhou",
+    expired: "Expirou sem envio",
+    uncertain: "Resultado incerto",
+  };
+  const details = {
+    packet_sent: "Pacote enviado; boot não confirmado",
+    mode_persisted: "Modo salvo no ESP",
+    already_reachable: "PC já alcançável",
+    rate_limited: "Limite de tentativas",
+    persistence_failed: "Falha ao salvar",
+    invalid_monitor: "Alvo inválido",
+    send_failed: "Falha de envio",
+    busy: "ESP ocupado",
+  };
+  for (const c of cmds)
+    row(
+      $("commands"),
+      actionName[c.action] || c.action,
+      details[c.result] || date(c.created_at),
+      resultName[c.status] || c.status,
+    );
   set("updated", "Última comunicação: " + date(data.last_seen));
   $("banner").hidden = fresh && !demo;
   set(
@@ -133,6 +187,83 @@ function sample() {
     ],
   };
 }
+async function api(path, body) {
+  const response = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: "same-origin",
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (response.status === 401) {
+    const e = new Error("Sessão inválida ou expirada");
+    e.status = 401;
+    throw e;
+  }
+  if (!response.ok) {
+    const e = new Error("Solicitação recusada (" + response.status + ")");
+    e.status = response.status;
+    throw e;
+  }
+  return response.status === 204 ? null : response.json();
+}
+function resetView() {
+  generation++;
+  historyRequest++;
+  clearInterval(timer);
+  authenticated = false;
+  demo = false;
+  historyData = null;
+  historyTime = 0;
+  $("dashboard").hidden = true;
+  $("logout").hidden = true;
+  $("login").hidden = false;
+  $("history-charts").replaceChildren();
+  $("history-export").disabled = true;
+  $("commands").replaceChildren();
+  $("events").replaceChildren();
+  $("targets").replaceChildren();
+  set("command-message", "");
+  set("power-message", "");
+}
+async function loadHistory(force = false) {
+  if (!authenticated || demo) return;
+  if (
+    !force &&
+    historyTime &&
+    ($("history-days").value !== "1" || Date.now() - historyTime < 300000)
+  )
+    return;
+  const current = ++historyRequest;
+  const days = $("history-days").value;
+  try {
+    const data = await api("/api/history?days=" + days);
+    if (current !== historyRequest || !authenticated) return;
+    historyData = data;
+    historyTime = Date.now();
+    renderHistory(data, $("history-charts"), async (id) => {
+      if (!window.confirm("Remover esta anotacao de queda de energia?")) return;
+      try {
+        await api("/api/power-events/remove", { id });
+        void loadHistory(true);
+      } catch (e) {
+        set("power-message", e.message);
+      }
+    });
+    $("history-export").disabled = false;
+  } catch (e) {
+    if (current !== historyRequest) return;
+    if (e.status === 401) {
+      resetView();
+      set("login-error", e.message);
+      return;
+    }
+    historyData = null;
+    $("history-export").disabled = true;
+    set("history-charts", "Histórico indisponível.");
+  }
+}
 async function refresh() {
   const current = ++generation;
   if (demo) {
@@ -140,27 +271,22 @@ async function refresh() {
     return;
   }
   try {
-    const response = await fetch("/api/dashboard", {
-      headers: { Authorization: "Bearer " + token },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok)
-      throw new Error(
-        response.status === 401 ? "Token inválido" : "Serviço indisponível",
-      );
-    const data = await response.json();
+    const data = await api("/api/dashboard");
     if (current !== generation) return;
+    authenticated = true;
     render(data);
     $("login").hidden = true;
     $("dashboard").hidden = false;
     $("logout").hidden = false;
-  } catch (error) {
+    void loadHistory();
+  } catch (e) {
     if (current !== generation) return;
-    if ($("dashboard").hidden) {
-      set("login-error", error.message);
-      clearInterval(timer);
-      token = "";
+    if (e.status === 401) {
+      resetView();
+      return;
+    }
+    if (!authenticated) {
+      set("login-error", e.message);
       return;
     }
     render({
@@ -169,40 +295,115 @@ async function refresh() {
       last_seen: null,
       telemetry: null,
       events: [],
+      commands: [],
     });
-    set("banner", "Falha de comunicação: " + error.message);
+    set("banner", "Falha de comunicação: " + e.message);
   }
 }
 function start() {
   clearInterval(timer);
-  refresh();
-  timer = setInterval(refresh, 30000);
+  void refresh();
+  timer = setInterval(refresh, 15000);
 }
-$("auth").addEventListener("submit", (event) => {
+$("auth").addEventListener("submit", async (event) => {
   event.preventDefault();
-  token = $("token").value;
+  generation++;
+  const secret = $("token").value;
   $("token").value = "";
-  demo = false;
-  start();
+  set("login-error", "");
+  const button = $("auth").querySelector("button");
+  button.disabled = true;
+  try {
+    await api("/api/session", { token: secret });
+    demo = false;
+    authenticated = true;
+    start();
+  } catch (e) {
+    set("login-error", e.message);
+  } finally {
+    button.disabled = false;
+  }
 });
 $("demo").addEventListener("click", () => {
   demo = true;
-  token = "";
+  authenticated = false;
+  historyRequest++;
+  historyData = null;
+  $("history-export").disabled = true;
+  set("history-charts", "Histórico real disponível após login.");
   $("login").hidden = true;
   $("dashboard").hidden = false;
   $("logout").hidden = false;
   start();
 });
-$("refresh").addEventListener("click", refresh);
-$("logout").addEventListener("click", () => {
-  generation++;
-  clearInterval(timer);
-  token = "";
-  demo = false;
-  $("dashboard").hidden = true;
-  $("logout").hidden = true;
-  $("login").hidden = false;
+$("refresh").addEventListener("click", () => {
+  void refresh();
+  void loadHistory(true);
+});
+$("logout").addEventListener("click", async () => {
+  if (!demo) {
+    try {
+      await api("/api/logout", {});
+    } catch (e) {
+      set("banner", "Não foi possível encerrar a sessão. Tente novamente.");
+      $("banner").hidden = false;
+      return;
+    }
+  }
+  resetView();
   set("login-error", "");
+});
+async function command(action) {
+  if (!authenticated || demo || sending) return;
+  if (
+    action === "auto" &&
+    !window.confirm(
+      "Habilitar a recuperação automática? O ESP poderá religar o computador quando ele ficar indisponível.",
+    )
+  )
+    return;
+  sending = true;
+  for (const id of ["wake", "enable-auto", "disable-auto"])
+    $(id).disabled = true;
+  set("command-message", "Enviando solicitação...");
+  try {
+    await api("/api/commands", { action });
+    set(
+      "command-message",
+      "Solicitação registrada. Aguarde a confirmação do ESP.",
+    );
+  } catch (e) {
+    set("command-message", e.message);
+  } finally {
+    sending = false;
+    void refresh();
+  }
+}
+$("wake").addEventListener("click", () => command("wake"));
+$("enable-auto").addEventListener("click", () => command("auto"));
+$("disable-auto").addEventListener("click", () => command("manual"));
+$("history-days").addEventListener("change", () => {
+  historyData = null;
+  $("history-export").disabled = true;
+  void loadHistory(true);
+});
+$("history-export").addEventListener("click", () => {
+  if (historyData) exportHistory(historyData);
+});
+$("power-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!authenticated || demo) return;
+  const start_ms = new Date($("power-start").value).getTime(),
+    end_ms = new Date($("power-end").value).getTime();
+  try {
+    await api("/api/power-events", { start_ms, end_ms });
+    set("power-message", "Queda anotada.");
+    event.target.reset();
+    void loadHistory(true);
+  } catch (e) {
+    set("power-message", e.message);
+  }
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
+start();
