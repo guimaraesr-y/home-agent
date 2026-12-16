@@ -1,10 +1,30 @@
 import { renderHistory, exportHistory } from "./history-ui.js";
 import { bootReason } from "./boot-ui.js";
-import { renderInventory, parseRouterImport } from "./inventory-ui.js";
+import {
+  renderInventory,
+  parseRouterImport,
+  updateInventoryFreshness,
+} from "./inventory-ui.js";
 const $ = (id) => document.getElementById(id);
 let inventoryData = null,
   inventoryTime = 0,
-  inventoryRequest = 0;
+  inventoryRequest = 0,
+  inventoryClock = 0,
+  dashboardConnected = false;
+function inventoryNow() {
+  return (
+    inventoryData.server_time + Math.max(0, performance.now() - inventoryClock)
+  );
+}
+function ageInventory() {
+  if (inventoryData)
+    updateInventoryFreshness(
+      $("inventory-results"),
+      inventoryData,
+      inventoryNow(),
+      dashboardConnected,
+    );
+}
 function showInventory() {
   if (!inventoryData) return;
   renderInventory(
@@ -27,6 +47,8 @@ function showInventory() {
         set("inventory-message", e.message);
       }
     },
+    inventoryNow(),
+    dashboardConnected,
   );
 }
 async function loadInventory(force = false) {
@@ -42,6 +64,7 @@ async function loadInventory(force = false) {
     if (current !== inventoryRequest || !authenticated || demo) return;
     inventoryData = data;
     inventoryTime = Date.now();
+    inventoryClock = performance.now();
     showInventory();
   } catch (e) {
     if (current !== inventoryRequest) return;
@@ -345,6 +368,8 @@ async function refresh() {
     const data = await api("/api/dashboard");
     if (current !== generation) return;
     authenticated = true;
+    dashboardConnected = !!data.connected;
+    ageInventory();
     render(data);
     $("login").hidden = true;
     $("dashboard").hidden = false;
@@ -357,6 +382,8 @@ async function refresh() {
       resetView();
       return;
     }
+    dashboardConnected = false;
+    ageInventory();
     if (!authenticated) {
       set("login-error", e.message);
       return;
@@ -498,6 +525,11 @@ $("router-import").addEventListener("submit", async (event) => {
   } catch (e) {
     set("inventory-message", e.message);
   }
+});
+setInterval(ageInventory, 1000);
+window.addEventListener("offline", () => {
+  dashboardConnected = false;
+  ageInventory();
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});

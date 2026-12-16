@@ -683,3 +683,54 @@ test("counts multiple observed boot transitions in one minute, not repeated beat
     2,
   );
 });
+
+test("router import accepts 30 maximal UTF-8 records but keeps request bounds", async () => {
+  const env = fixture(),
+    cookie = await session(env);
+  const devices = Array.from({ length: 30 }, (_, i) => ({
+    ip: 0xc0a80201 + i,
+    mac: "02aabbccdd" + i.toString(16).padStart(2, "0"),
+    name: "\u4e2d".repeat(80),
+    vendor: "\u4e2d".repeat(80),
+    connection: "\u4e2d".repeat(80),
+    segment: "\u4e2d".repeat(80),
+  }));
+  const body = { devices };
+  assert.ok(new TextEncoder().encode(JSON.stringify(body)).length > 4096);
+  assert.equal(
+    (await handle(panelReq("/api/inventory/router", cookie, body), env, at))
+      .status,
+    200,
+  );
+  const data = await (
+    await handle(panelReq("/api/inventory", cookie), env, at)
+  ).json();
+  assert.equal(data.router_devices.length, 30);
+  assert.equal(data.router_devices[0].name.length, 80);
+  assert.equal(
+    (
+      await handle(
+        panelReq("/api/inventory/router", cookie, {
+          devices,
+          extra: "x".repeat(65536),
+        }),
+        env,
+        at,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await handle(
+        req("/api/device/heartbeat", device, {
+          ...telemetry,
+          extra: "x".repeat(4096),
+        }),
+        env,
+        at,
+      )
+    ).status,
+    400,
+  );
+});

@@ -152,6 +152,87 @@ test("built Worker, real local D1 and PWA", async (t) => {
     1,
   );
   await page.locator("#inventory-search").fill("");
+  // Imported records must not suppress the empty search state.
+  await page.evaluate(async () => {
+    const r = await fetch("/api/inventory/router", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        devices: [
+          {
+            ip: 3232236042,
+            mac: "02aabbccdd01",
+            name: "Guest TV",
+            segment: "Guest",
+          },
+        ],
+      }),
+    });
+    if (!r.ok) throw Error("import " + r.status);
+  });
+  await page.locator("#inventory-refresh").click();
+  await page.getByText("Guest TV", { exact: true }).waitFor();
+  await page.locator("#inventory-search").fill("does-not-exist");
+  await page
+    .getByText("Nenhum dispositivo correspondente.", { exact: true })
+    .waitFor();
+  assert.equal(
+    await page.locator("#inventory-results .inventory-device").count(),
+    0,
+  );
+  await page.locator("#inventory-search").fill("");
+  // Advance the monotonic clock without refreshing the cached inventory.
+  await page.getByText("Resposta recente", { exact: true }).first().waitFor();
+  await page.evaluate(() => {
+    const real = performance.now.bind(performance);
+    Object.defineProperty(performance, "now", {
+      configurable: true,
+      value: () => real() + 91000,
+    });
+  });
+  await page.waitForFunction(() =>
+    document
+      .querySelector("[data-inventory-summary]")
+      .textContent.includes("Coleta desatualizada"),
+  );
+  assert.equal(
+    await page.getByText("Resposta recente", { exact: true }).count(),
+    0,
+  );
+  await page.evaluate(() => {
+    delete performance.now;
+  });
+  await page.getByText("Resposta recente", { exact: true }).first().waitFor();
+  // Clock ages cached evidence even without another inventory fetch.
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("offline"));
+  });
+  await page.waitForFunction(() =>
+    document
+      .querySelector("[data-inventory-summary]")
+      .textContent.includes("Coleta desatualizada"),
+  );
+  assert.equal(
+    await page.getByText("Resposta recente", { exact: true }).count(),
+    0,
+  );
+  // A dashboard request failure also invalidates cached connectivity.
+  await page.route("**/api/dashboard", (route) => route.abort());
+  await page.locator("#refresh").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#banner").textContent.includes("Falha"),
+  );
+  assert.equal(
+    await page.getByText("Resposta recente", { exact: true }).count(),
+    0,
+  );
+  await page.unroute("**/api/dashboard");
+  await page.locator("#refresh").click();
+  await page.waitForFunction(() =>
+    document
+      .querySelector("[data-inventory-summary]")
+      .textContent.includes("Agente comunicando"),
+  );
 
   assert.equal(await page.locator("#history-charts .chart-row").count(), 4);
   // Fixed partial buckets: widths and end label must represent actual durations.

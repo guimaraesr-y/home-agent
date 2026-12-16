@@ -112,7 +112,7 @@ export function validate(input) {
     targets: clean.sort((a, b) => a.id.localeCompare(b.id)),
   };
 }
-async function readBody(request) {
+async function readBody(request, limit = 4096) {
   if (
     !request.headers
       .get("Content-Type")
@@ -128,7 +128,7 @@ async function readBody(request) {
     const { value, done } = await reader.read();
     if (done) break;
     length += value.byteLength;
-    if (length > 4096) {
+    if (length > limit) {
       await reader.cancel();
       return null;
     }
@@ -284,7 +284,7 @@ export async function handle(request, env, now = Date.now()) {
       if (path === "/api/inventory/router" && request.method === "POST") {
         if (!(await hasSession(request, env, now)))
           return json({ error: "unauthorized" }, 401);
-        return (await importRouter(env.DB, await readBody(request), now))
+        return (await importRouter(env.DB, await readBody(request, 65536), now))
           ? json({ saved: true })
           : json({ error: "invalid_import" }, 400);
       }

@@ -15,10 +15,17 @@ const el = (tag, value, cls) => {
   if (cls) n.className = cls;
   return n;
 };
-export function renderInventory(root, data, query, onRename) {
+export function renderInventory(
+  root,
+  data,
+  query,
+  onRename,
+  now = data.server_time,
+  connected = true,
+) {
   root.replaceChildren();
   const scope = data.scope;
-  const fresh = scope && data.server_time - scope.observed_at < 90000;
+  const fresh = connected && scope && now - scope.observed_at < 90000;
   const summary = scope?.supported
     ? ip(scope.network) +
       "/" +
@@ -28,13 +35,17 @@ export function renderInventory(root, data, query, onRename) {
       " registros LAN · " +
       (fresh ? "Agente comunicando" : "Coleta desatualizada")
     : "Coleta LAN ainda indisponível ou rede fora do limite suportado.";
-  root.append(el("p", summary, "muted"));
+  const summaryNode = el("p", summary, "muted");
+  summaryNode.dataset.inventorySummary = "true";
+  root.append(summaryNode);
+  let matched = 0;
   const needle = query.trim().toLowerCase();
   const match = (...values) => values.join(" ").toLowerCase().includes(needle);
   for (const v of data.devices) {
     const address = ip(v.ip),
       hardware = mac(v.mac);
     if (!match(address, hardware, v.alias, roles[v.role])) continue;
+    matched++;
     const item = el("article", "", "inventory-device");
     const title = el("div", "", "inventory-title");
     title.append(
@@ -43,7 +54,7 @@ export function renderInventory(root, data, query, onRename) {
         "span",
         v.evidence === 2
           ? "ESP registrado"
-          : v.last_response && data.server_time - v.last_response < 90000
+          : fresh && v.last_response && now - v.last_response < 90000
             ? "Resposta recente"
             : v.evidence === 1
               ? "Resposta ICMP registrada"
@@ -51,6 +62,9 @@ export function renderInventory(root, data, query, onRename) {
         "tag",
       ),
     );
+    const tag = title.lastElementChild;
+    tag.dataset.inventoryEvidence = String(v.evidence);
+    tag.dataset.inventoryResponse = String(v.last_response || 0);
     const details = el("div", "", "inventory-details");
     for (const [k, val] of [
       ["IP", address],
@@ -76,13 +90,18 @@ export function renderInventory(root, data, query, onRename) {
     item.append(title, details, button);
     root.append(item);
   }
+  let routerHeading = false;
   if (data.router_devices.length) {
-    root.append(el("h3", "Registros importados do roteador"));
     for (const v of data.router_devices) {
       if (
         !match(ip(v.ip), mac(v.mac), v.name, v.vendor, v.connection, v.segment)
       )
         continue;
+      if (!routerHeading) {
+        root.append(el("h3", "Registros importados do roteador"));
+        routerHeading = true;
+      }
+      matched++;
       const item = el("article", "", "inventory-device");
       item.append(
         el("strong", v.name || "Dispositivo do roteador"),
@@ -104,7 +123,7 @@ export function renderInventory(root, data, query, onRename) {
   }
   if (data.truncated)
     root.append(el("p", "Limite de registros exibidos atingido.", "muted"));
-  if (root.children.length === 1)
+  if (matched === 0)
     root.append(el("p", "Nenhum dispositivo correspondente.", "muted"));
 }
 export function parseRouterImport(raw) {
@@ -129,4 +148,32 @@ export function parseRouterImport(raw) {
       };
     }),
   };
+}
+
+export function updateInventoryFreshness(root, data, now, connected) {
+  const fresh =
+    connected && data.scope?.supported && now - data.scope.observed_at < 90000;
+  const summary = root.querySelector("[data-inventory-summary]");
+  if (summary && data.scope?.supported) {
+    summary.textContent =
+      ip(data.scope.network) +
+      "/" +
+      (32 - Math.log2((~data.scope.mask >>> 0) + 1)) +
+      " | " +
+      data.devices.length +
+      " registros LAN | " +
+      (fresh ? "Agente comunicando" : "Coleta desatualizada");
+  }
+  for (const tag of root.querySelectorAll("[data-inventory-evidence]")) {
+    const evidence = Number(tag.dataset.inventoryEvidence),
+      response = Number(tag.dataset.inventoryResponse);
+    tag.textContent =
+      evidence === 2
+        ? "ESP registrado"
+        : fresh && response && now - response < 90000
+          ? "Resposta recente"
+          : evidence === 1
+            ? "Resposta ICMP registrada"
+            : "Registro ARP";
+  }
 }
