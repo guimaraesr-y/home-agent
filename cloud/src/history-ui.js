@@ -36,11 +36,22 @@ const rows = [
     bad: "Sem resposta",
   },
 ];
-function chart(parent, name, buckets, values, legends) {
+function chart(parent, name, buckets, values, legends, summary = null) {
   const section = document.createElement("section");
   section.className = "chart-row";
+  const head = document.createElement("div");
+  head.className = "chart-head";
   const title = document.createElement("h3");
   title.textContent = name;
+  head.append(title);
+  if (summary) {
+    const note = document.createElement("span");
+    note.className = "chart-summary";
+    const strong = document.createElement("strong");
+    strong.textContent = summary[0];
+    note.append(strong, document.createTextNode(summary[1]));
+    head.append(note);
+  }
   const track = document.createElement("div");
   track.className = "chart-track";
   const total = values.reduce(
@@ -79,32 +90,47 @@ function chart(parent, name, buckets, values, legends) {
   });
   const times = document.createElement("div");
   times.className = "chart-times";
-  times.textContent = buckets.length
-    ? label(buckets[0].start_ms) +
-      " a " +
-      label(
-        buckets[buckets.length - 1].start_ms +
-          buckets[buckets.length - 1].minutes * minute,
-      )
-    : "";
-  section.append(title, track, times, legend);
+  if (buckets.length) {
+    const start = document.createElement("span");
+    start.textContent = label(buckets[0].start_ms);
+    const end = document.createElement("span");
+    end.textContent = label(
+      buckets[buckets.length - 1].start_ms +
+        buckets[buckets.length - 1].minutes * minute,
+    );
+    times.append(start, end);
+  }
+  section.append(head, track, times, legend);
   parent.append(section);
 }
 export function renderHistory(data, parent, removePower) {
   parent.replaceChildren();
   const buckets = data.buckets;
-  for (const r of rows)
+  for (const r of rows) {
+    const values = buckets.map((b) => [
+      b[r.up],
+      b[r.down],
+      Math.max(0, b.minutes - b[r.up] - b[r.down]),
+    ]);
+    const observed = values.reduce((a, v) => a + v[0] + v[1], 0);
+    const reachable = values.reduce((a, v) => a + v[0], 0);
+    // Percentual apenas sobre amostras observadas; lacunas sem evidência
+    // ficam fora do denominador para não virarem disponibilidade inventada.
+    const summary = observed
+      ? [
+          ((reachable / observed) * 100).toFixed(1).replace(".", ",") + "%",
+          " “" + r.good.toLowerCase() + "” nas amostras observadas",
+        ]
+      : null;
     chart(
       parent,
       r.label,
       buckets,
-      buckets.map((b) => [
-        b[r.up],
-        b[r.down],
-        Math.max(0, b.minutes - b[r.up] - b[r.down]),
-      ]),
+      values,
       [r.good, r.bad, "Sem evidência"],
+      summary,
     );
+  }
   chart(
     parent,
     "Energia elétrica",
