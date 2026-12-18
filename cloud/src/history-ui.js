@@ -36,11 +36,45 @@ const rows = [
     bad: "Sem resposta",
   },
 ];
-function chart(parent, name, buckets, values, legends) {
+// Resumo percentual apenas sobre amostras observadas; lacunas sem evidência
+// ficam fora do denominador para não virarem disponibilidade inventada.
+// O estado é semântico: 0% nunca pode parecer sucesso, parcial é neutro e
+// só 100% observado usa a cor de sucesso. Sem amostras, não há resumo.
+export function historySummary(reachable, observed, goodLabel) {
+  if (!observed) return null;
+  const percent = (reachable / observed) * 100;
+  // Parcial nunca arredonda para os extremos exatos: 100,0% e 0,0% são
+  // reservados a todas/nenhuma amostra alcançável.
+  const shown =
+    reachable > 0 && reachable < observed && percent > 99.95
+      ? ">99,9%"
+      : reachable > 0 && reachable < observed && percent < 0.05
+        ? "<0,1%"
+        : percent.toFixed(1).replace(".", ",") + "%";
+  return {
+    percent: shown,
+    text: " “" + goodLabel.toLowerCase() + "” nas amostras observadas",
+    state:
+      reachable === 0 ? "bad" : reachable === observed ? "good" : "partial",
+  };
+}
+function chart(parent, name, buckets, values, legends, summary = null) {
   const section = document.createElement("section");
   section.className = "chart-row";
+  const head = document.createElement("div");
+  head.className = "chart-head";
   const title = document.createElement("h3");
   title.textContent = name;
+  head.append(title);
+  if (summary) {
+    const note = document.createElement("span");
+    note.className = "chart-summary";
+    const strong = document.createElement("strong");
+    strong.textContent = summary.percent;
+    strong.dataset.state = summary.state;
+    note.append(strong, document.createTextNode(summary.text));
+    head.append(note);
+  }
   const track = document.createElement("div");
   track.className = "chart-track";
   const total = values.reduce(
@@ -79,32 +113,40 @@ function chart(parent, name, buckets, values, legends) {
   });
   const times = document.createElement("div");
   times.className = "chart-times";
-  times.textContent = buckets.length
-    ? label(buckets[0].start_ms) +
-      " a " +
-      label(
-        buckets[buckets.length - 1].start_ms +
-          buckets[buckets.length - 1].minutes * minute,
-      )
-    : "";
-  section.append(title, track, times, legend);
+  if (buckets.length) {
+    const start = document.createElement("span");
+    start.textContent = label(buckets[0].start_ms);
+    const end = document.createElement("span");
+    end.textContent = label(
+      buckets[buckets.length - 1].start_ms +
+        buckets[buckets.length - 1].minutes * minute,
+    );
+    times.append(start, end);
+  }
+  section.append(head, track, times, legend);
   parent.append(section);
 }
 export function renderHistory(data, parent, removePower) {
   parent.replaceChildren();
   const buckets = data.buckets;
-  for (const r of rows)
+  for (const r of rows) {
+    const values = buckets.map((b) => [
+      b[r.up],
+      b[r.down],
+      Math.max(0, b.minutes - b[r.up] - b[r.down]),
+    ]);
+    const observed = values.reduce((a, v) => a + v[0] + v[1], 0);
+    const reachable = values.reduce((a, v) => a + v[0], 0);
+    const summary = historySummary(reachable, observed, r.good);
     chart(
       parent,
       r.label,
       buckets,
-      buckets.map((b) => [
-        b[r.up],
-        b[r.down],
-        Math.max(0, b.minutes - b[r.up] - b[r.down]),
-      ]),
+      values,
       [r.good, r.bad, "Sem evidência"],
+      summary,
     );
+  }
   chart(
     parent,
     "Energia elétrica",
