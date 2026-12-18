@@ -1,4 +1,4 @@
-const CACHE = "home-agent-offline-v1";
+const CACHE = "home-agent-offline-v2";
 self.addEventListener("install", (e) =>
   e.waitUntil(caches.open(CACHE).then((c) => c.add("/offline.html"))),
 );

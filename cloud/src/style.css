@@ -462,7 +462,14 @@ footer span {
 .chart-summary strong {
   font-style: normal;
   font-weight: 500;
+  color: var(--ink);
+}
+/* Cor coerente com as amostras: sucesso só com 100% observado. */
+.chart-summary strong[data-state="good"] {
   color: var(--good);
+}
+.chart-summary strong[data-state="bad"] {
+  color: var(--bad);
 }
 .chart-track {
   display: flex;
@@ -655,6 +662,20 @@ footer span {
   }
   .layout {
     grid-template-columns: 1fr;
+  }
+  /* Alvos de toque >= 44px em todos os controles, não só nos principais. */
+  button,
+  input,
+  select,
+  summary {
+    min-height: 44px;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+  }
+  .inventory-device button {
+    padding: 11px 16px;
   }
 }
 @media (max-width: 480px) {

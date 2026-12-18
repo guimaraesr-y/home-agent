@@ -36,6 +36,20 @@ const rows = [
     bad: "Sem resposta",
   },
 ];
+// Resumo percentual apenas sobre amostras observadas; lacunas sem evidência
+// ficam fora do denominador para não virarem disponibilidade inventada.
+// O estado é semântico: 0% nunca pode parecer sucesso, parcial é neutro e
+// só 100% observado usa a cor de sucesso. Sem amostras, não há resumo.
+export function historySummary(reachable, observed, goodLabel) {
+  if (!observed) return null;
+  const percent = (reachable / observed) * 100;
+  return {
+    percent: percent.toFixed(1).replace(".", ",") + "%",
+    text: " “" + goodLabel.toLowerCase() + "” nas amostras observadas",
+    state:
+      reachable === 0 ? "bad" : reachable === observed ? "good" : "partial",
+  };
+}
 function chart(parent, name, buckets, values, legends, summary = null) {
   const section = document.createElement("section");
   section.className = "chart-row";
@@ -48,8 +62,9 @@ function chart(parent, name, buckets, values, legends, summary = null) {
     const note = document.createElement("span");
     note.className = "chart-summary";
     const strong = document.createElement("strong");
-    strong.textContent = summary[0];
-    note.append(strong, document.createTextNode(summary[1]));
+    strong.textContent = summary.percent;
+    strong.dataset.state = summary.state;
+    note.append(strong, document.createTextNode(summary.text));
     head.append(note);
   }
   const track = document.createElement("div");
@@ -114,14 +129,7 @@ export function renderHistory(data, parent, removePower) {
     ]);
     const observed = values.reduce((a, v) => a + v[0] + v[1], 0);
     const reachable = values.reduce((a, v) => a + v[0], 0);
-    // Percentual apenas sobre amostras observadas; lacunas sem evidência
-    // ficam fora do denominador para não virarem disponibilidade inventada.
-    const summary = observed
-      ? [
-          ((reachable / observed) * 100).toFixed(1).replace(".", ",") + "%",
-          " “" + r.good.toLowerCase() + "” nas amostras observadas",
-        ]
-      : null;
+    const summary = historySummary(reachable, observed, r.good);
     chart(
       parent,
       r.label,

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "cf dev",
     "build": "cf build",
-    "test": "node --test test/worker.test.js",
+    "test": "node --test test/worker.test.js test/ui.test.js",
     "deploy": "cf deploy",
     "test:runtime": "node --test test/runtime.test.js",
     "format": "prettier --write src test public/*.js public/*.html index.html cloudflare.config.ts vite.config.js",
