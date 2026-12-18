@@ -7,13 +7,17 @@
     "node": ">=22.19.0"
   },
   "scripts": {
+    "predev": "node scripts/generate-icons.mjs",
     "dev": "cf dev",
+    "prebuild": "node scripts/generate-icons.mjs",
     "build": "cf build",
     "test": "node --test test/worker.test.js test/ui.test.js",
+    "predeploy": "node scripts/generate-icons.mjs",
     "deploy": "cf deploy",
+    "pretest:runtime": "node scripts/generate-icons.mjs",
     "test:runtime": "node --test test/runtime.test.js",
-    "format": "prettier --write src test public/*.js public/*.html index.html cloudflare.config.ts vite.config.js",
-    "check": "prettier --check src test public/*.js public/*.html index.html cloudflare.config.ts vite.config.js && node --check src/worker.js && node --check src/app.js && node --check public/sw.js"
+    "format": "prettier --write src test scripts public/*.js public/*.html index.html cloudflare.config.ts vite.config.js",
+    "check": "prettier --check src test scripts public/*.js public/*.html index.html cloudflare.config.ts vite.config.js && node --check src/worker.js && node --check src/app.js && node --check public/sw.js"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.3",
