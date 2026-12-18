@@ -28,6 +28,10 @@ test("PWA surfaces use the current palette and cache version", () => {
   const offline = read("../public/offline.html");
   assert.match(offline, /background: #0c100e/);
   assert.doesNotMatch(offline, /#101820|#86e5c3/);
+  const icon = read("../public/icon.svg");
+  assert.match(icon, /#0c100e/);
+  assert.match(icon, /#d3af6e/);
+  assert.doesNotMatch(icon, /#102721|#86e5c3/);
   // Bump de versão para instalações existentes receberem o offline novo.
   assert.match(read("../public/sw.js"), /home-agent-offline-v2/);
 });
