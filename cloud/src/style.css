@@ -670,9 +670,10 @@ footer span {
   summary {
     min-height: 44px;
   }
+  /* Preserva o marcador nativo (list-item); altura via padding. */
   summary {
-    display: flex;
-    align-items: center;
+    line-height: 20px;
+    padding: 12px 0;
   }
   .inventory-device button {
     padding: 11px 16px;

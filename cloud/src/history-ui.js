@@ -43,8 +43,16 @@ const rows = [
 export function historySummary(reachable, observed, goodLabel) {
   if (!observed) return null;
   const percent = (reachable / observed) * 100;
+  // Parcial nunca arredonda para os extremos exatos: 100,0% e 0,0% são
+  // reservados a todas/nenhuma amostra alcançável.
+  const shown =
+    reachable > 0 && reachable < observed && percent > 99.95
+      ? ">99,9%"
+      : reachable > 0 && reachable < observed && percent < 0.05
+        ? "<0,1%"
+        : percent.toFixed(1).replace(".", ",") + "%";
   return {
-    percent: percent.toFixed(1).replace(".", ",") + "%",
+    percent: shown,
     text: " “" + goodLabel.toLowerCase() + "” nas amostras observadas",
     state:
       reachable === 0 ? "bad" : reachable === observed ? "good" : "partial",

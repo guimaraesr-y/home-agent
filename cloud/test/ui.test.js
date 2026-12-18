@@ -18,6 +18,11 @@ test("history summary state matches observed samples", () => {
   assert.equal(historySummary(60, 60, "Alcançável").percent, "100,0%");
   // Sem amostras observadas não há resumo (nada de percentual inventado).
   assert.equal(historySummary(0, 0, "Alcançável"), null);
+  // Parcial não arredonda para os extremos exatos (30 dias = 43200 min).
+  assert.equal(historySummary(43199, 43200, "Alcançável").percent, ">99,9%");
+  assert.equal(historySummary(43199, 43200, "Alcançável").state, "partial");
+  assert.equal(historySummary(1, 43200, "Alcançável").percent, "<0,1%");
+  assert.equal(historySummary(1, 43200, "Alcançável").state, "partial");
 });
 
 test("PWA surfaces use the current palette and cache version", () => {
